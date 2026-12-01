@@ -1,11 +1,12 @@
 import * as React from 'react';
 import CssBaseline from '@mui/material/CssBaseline';
 import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 import AppTheme from './theme/AppTheme';
 import BrandPage from './components/brand/BrandPage';
 import AvatarUploadButton from './components/AvatarUploadButton';
@@ -50,7 +51,10 @@ const guestTokenHeaders = (token: string) => ({ 'x-guest-token': token });
 
 export default function TournamentApplyPage(props: { disableCustomTheme?: boolean }) {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
   const { user } = useAuth();
+  // Основний шлях — вхід в акаунт; гостьова форма відкривається лише за посиланням-винятком.
+  const [guestFormOpen, setGuestFormOpen] = React.useState(false);
   const authType = user?.authType;
   const [tournament, setTournament] = React.useState<TournamentInfo | null>(null);
   const [myStatus, setMyStatus] = React.useState<ApplicationStatus | null>(null);
@@ -267,7 +271,27 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
 
     switch (view) {
       case 'guest':
-        return <GuestApplyForm busy={busy} onSubmit={guestApply} />;
+        return guestFormOpen ? (
+          <GuestApplyForm busy={busy} onSubmit={guestApply} onBack={() => setGuestFormOpen(false)} />
+        ) : (
+          <Stack spacing={1.5} alignItems="flex-start">
+            <Typography>Щоб податись на участь, увійдіть у свій акаунт.</Typography>
+            <Button
+              component={RouterLink}
+              to="/login"
+              state={{ from: location.pathname + location.search }}
+              variant="contained"
+            >
+              Увійти і податись
+            </Button>
+            <Typography variant="caption" color="text.secondary">
+              Я не учасник клубу —{' '}
+              <Link component="button" type="button" onClick={() => setGuestFormOpen(true)} sx={{ verticalAlign: 'baseline' }}>
+                податись без акаунта
+              </Link>
+            </Typography>
+          </Stack>
+        );
       case 'guestSubmitted': {
         const link = guestToken ? guestApplicationLink(window.location.origin, id!, guestToken) : null;
         return (
@@ -330,7 +354,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
       case 'avatar':
         return (
           <Stack spacing={2} alignItems="flex-start">
-            <Typography>Додайте аватарку, щоб подати заявку.</Typography>
+            <Typography>Для заявки потрібна аватарка. Завантажте її, і одразу зможете податись.</Typography>
             <AvatarUploadButton isClub={false} onUploaded={() => setAvatarMissing(false)} />
           </Stack>
         );

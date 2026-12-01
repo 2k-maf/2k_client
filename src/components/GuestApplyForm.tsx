@@ -8,7 +8,6 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import { Link as RouterLink } from 'react-router-dom';
 import { GUEST_FORM_LIMITS, validateGuestForm } from '../utils/guestApplication';
 import { formatMaxMb, IMAGE_ACCEPT, imageRejectedMessage, MAX_AVATAR_BYTES, readImageFile } from '../utils/imageFile';
 import { notify } from './feedback/feedback';
@@ -19,11 +18,13 @@ export type GuestApplyInput = { nickname: string; contact: string; image: string
 type GuestApplyFormProps = {
   busy: boolean;
   onSubmit: (input: GuestApplyInput) => void | Promise<void>;
+  /** Повернення до входу в акаунт: гостьова форма — виняток, а не основний шлях. */
+  onBack: () => void;
 };
 
 type FormErrors = ReturnType<typeof validateGuestForm>;
 
-export default function GuestApplyForm({ busy, onSubmit }: GuestApplyFormProps) {
+export default function GuestApplyForm({ busy, onSubmit, onBack }: GuestApplyFormProps) {
   const [nickname, setNickname] = React.useState('');
   const [contact, setContact] = React.useState('');
   const [image, setImage] = React.useState<string | null>(null);
@@ -115,9 +116,9 @@ export default function GuestApplyForm({ busy, onSubmit }: GuestApplyFormProps) 
           Податись
         </Button>
         <Typography variant="body2">
-          Вже маєш акаунт?{' '}
-          <Link component={RouterLink} to="/login">
-            Увійти
+          Є акаунт учасника?{' '}
+          <Link component="button" type="button" onClick={onBack} sx={{ verticalAlign: 'baseline' }}>
+            Увійти замість цього
           </Link>
         </Typography>
       </Stack>

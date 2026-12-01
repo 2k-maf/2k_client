@@ -17,7 +17,10 @@ export default function AvatarUploadButton({ isClub, onUploaded }: AvatarUploadB
   const { setToken } = useAuth();
 
   const handleUploadAvatar = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const input = event.target;
+    const file = input.files?.[0];
+    // Скидаємо вибір: інакше повторний вибір того самого файлу після помилки не спрацює.
+    input.value = '';
     if (!file) return;
     try {
       const result = await readImageFile(file, MAX_AVATAR_BYTES);
