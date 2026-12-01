@@ -31,6 +31,7 @@ import RemoteAvatar from './components/brand/RemoteAvatar';
 import TournamentSeatingTiles from './components/TournamentSeatingTiles';
 import TournamentCheerTab from './components/TournamentCheerTab';
 import TournamentShareLink from './components/TournamentShareLink';
+import TournamentAnnouncement from './components/TournamentAnnouncement';
 import { useAuth } from './AuthProvider';
 import DownloadIcon from '@mui/icons-material/Download';
 import YouTubeIcon from '@mui/icons-material/YouTube';
@@ -72,6 +73,7 @@ type PublicPayload = {
   clubName: string;
   clubAvatarUrl: string | null;
   publicDescription: string;
+  posterUrl: string | null;
   /** Кастомне посилання на YouTube; порожнє → на публічній сторінці використовується канал за замовчуванням */
   youtubeUrl?: string;
   participantSlots: PublicSlot[];
@@ -657,16 +659,18 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                 {id ? <TournamentShareLink tournamentId={id} hide="page" /> : null}
               </Stack>
 
-              {data.publicDescription?.trim() ? (
-                <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5 }}>
-                  <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
-                    Про турнір
-                  </Typography>
-                  <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>
-                    {data.publicDescription.trim()}
-                  </Typography>
-                </Paper>
-              ) : null}
+              <TournamentAnnouncement posterUrl={data.posterUrl ?? null} description="">
+                {data.publicDescription?.trim() ? (
+                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5 }}>
+                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
+                      Про турнір
+                    </Typography>
+                    <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>
+                      {data.publicDescription.trim()}
+                    </Typography>
+                  </Paper>
+                ) : null}
+              </TournamentAnnouncement>
 
               <Divider sx={{ my: 0.5 }} />
 
