@@ -1,3 +1,5 @@
+import { tournamentLinks } from './tournamentApplications';
+
 const TOKEN_KEY_PREFIX = 'guest_application_';
 const TOKEN_HASH_RE = /^#g=([0-9a-fA-F]{64})$/;
 // eslint-disable-next-line no-control-regex
@@ -55,7 +57,7 @@ export function adoptGuestToken(tournamentId: string): string | null {
 }
 
 export function guestApplicationLink(origin: string, tournamentId: string, token: string): string {
-  return `${origin}/tournaments/${tournamentId}/apply#g=${token}`;
+  return `${origin}${tournamentLinks(tournamentId).apply}#g=${token}`;
 }
 
 const isValidText = (value: string, min: number, max: number): boolean => {

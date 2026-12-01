@@ -19,6 +19,7 @@ import {
   createLatestGuard,
   isAuthSettled,
   tournamentHeaderUrl,
+  tournamentLinks,
   type ApplicationRow,
   type ApplicationStatus,
 } from './utils/tournamentApplications';
@@ -129,7 +130,7 @@ export default function TournamentApplicationsPage(props: { disableCustomTheme?:
                 Схвалено {list.approvedCount} з {list.capacity}
               </Typography>
               {tournament.status === 'draft' && !isOwner ? (
-                <Button component={RouterLink} to={`/tournaments/${id}/apply`} variant="contained">
+                <Button component={RouterLink} to={tournamentLinks(id!).apply} variant="contained">
                   Податись
                 </Button>
               ) : null}

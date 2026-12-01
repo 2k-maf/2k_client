@@ -1,23 +1,17 @@
 import * as React from 'react';
-import CssBaseline from '@mui/material/CssBaseline';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
-import AppTheme from './theme/AppTheme';
-import BrandPage from './components/brand/BrandPage';
-import AvatarUploadButton from './components/AvatarUploadButton';
-import GuestApplyForm, { type GuestApplyInput } from './components/GuestApplyForm';
-import TournamentAnnouncement from './components/TournamentAnnouncement';
-import TournamentParticipantsPreview from './components/TournamentParticipantsPreview';
-import TournamentShareLink from './components/TournamentShareLink';
-import axios from './axios';
-import { useAuth } from './AuthProvider';
-import { notify } from './components/feedback/feedback';
-import { formatDateUkVancouver } from './utils/vancouverDate';
-import { copyToClipboard } from './utils/clipboard';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
+import AvatarUploadButton from './AvatarUploadButton';
+import GuestApplyForm, { type GuestApplyInput } from './GuestApplyForm';
+import TournamentParticipantsPreview from './TournamentParticipantsPreview';
+import axios from '../axios';
+import { useAuth } from '../AuthProvider';
+import { notify } from './feedback/feedback';
+import { copyToClipboard } from '../utils/clipboard';
 import {
   adoptGuestToken,
   clearGuestToken,
@@ -26,36 +20,40 @@ import {
   guestTokenHeaders,
   guestApplyErrorMessage,
   saveGuestToken,
-} from './utils/guestApplication';
+} from '../utils/guestApplication';
 import {
   APPLICATION_STATUS_UA,
-  applyInfoUrl,
   createLatestGuard,
   isAuthSettled,
   resolveApplyView,
   type ApplicationStatus,
-} from './utils/tournamentApplications';
+} from '../utils/tournamentApplications';
 
-type TournamentInfo = {
-  name: string;
-  status: string;
-  scheduledDate: string | null;
-  clubName: string;
-  posterUrl: string | null;
-  publicDescription: string;
+type LoadState = 'loading' | 'ready' | 'error';
+
+
+type TournamentApplyPanelProps = {
+  tournamentId: string;
+  /** Статус турніру зі сторінки: подача можлива лише в чернетці. */
+  tournamentStatus: string;
+  /** Перехід на вкладку зі складом і розсадкою для тих, хто вже подав заявку. */
+  onOpenParticipants: () => void;
 };
 
-type LoadState = 'loading' | 'ready' | 'notFound' | 'error';
-
-
-export default function TournamentApplyPage(props: { disableCustomTheme?: boolean }) {
-  const { id } = useParams<{ id: string }>();
+/**
+ * Вкладка «Заявка» сторінки турніру: вхід або гостьова форма, статус власної заявки,
+ * відкликання і короткий список учасників. Заголовок, афіша й опис — на самій сторінці.
+ */
+export default function TournamentApplyPanel({
+  tournamentId: id,
+  tournamentStatus,
+  onOpenParticipants,
+}: TournamentApplyPanelProps) {
   const location = useLocation();
   const { user } = useAuth();
   // Основний шлях — вхід в акаунт; гостьова форма відкривається лише за посиланням-винятком.
   const [guestFormOpen, setGuestFormOpen] = React.useState(false);
   const authType = user?.authType;
-  const [tournament, setTournament] = React.useState<TournamentInfo | null>(null);
   const [myStatus, setMyStatus] = React.useState<ApplicationStatus | null>(null);
   const [loadState, setLoadState] = React.useState<LoadState>('loading');
   const [avatarMissing, setAvatarMissing] = React.useState(false);
@@ -91,14 +89,13 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
     [authType],
   );
 
-  /** Єдиний завантажувач: турнір + власна заявка (гравець) або статус за токеном (гість). Стан пише лише останній запуск. */
+  /** Єдиний завантажувач: власна заявка (гравець) або статус за токеном (гість). Стан пише лише останній запуск. */
   const load = React.useCallback(async () => {
-    if (!id || !authSettled) return;
+    if (!authSettled) return;
     const requestId = loadGuard.next();
     const token = resolveGuestToken(id);
     try {
-      const [tournamentRes, myRes, guestRes] = await Promise.all([
-        axios.get<TournamentInfo>(applyInfoUrl(id)),
+      const [myRes, guestRes] = await Promise.all([
         authType === 'Учасник'
           ? axios.get<{ status: ApplicationStatus | null }>(`/tournament/${id}/my-application`)
           : Promise.resolve(null),
@@ -111,21 +108,19 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
       if (!loadGuard.isLatest(requestId)) return;
       const nextGuestStatus = guestRes?.data.status ?? null;
       if (token && !nextGuestStatus) forgetGuestToken(id);
-      setTournament(tournamentRes.data);
       setMyStatus(myRes?.data.status ?? null);
       setGuestToken(nextGuestStatus ? token : null);
       setGuestStatus(nextGuestStatus);
       setLoadState('ready');
-    } catch (e: any) {
+    } catch {
       if (!loadGuard.isLatest(requestId)) return;
-      setLoadState(e?.response?.status === 404 ? 'notFound' : 'error');
+      setLoadState('error');
     }
   }, [id, authType, authSettled, loadGuard, resolveGuestToken, forgetGuestToken]);
 
   React.useEffect(() => {
     // Змінилися id або auth: скидаємо стан, щоб не показувати чужий вид, і скасовуємо запити в польоті.
     setLoadState('loading');
-    setTournament(null);
     setMyStatus(null);
     setGuestToken(null);
     setGuestStatus(null);
@@ -193,7 +188,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
   };
 
   const guestApply = (input: GuestApplyInput) => {
-    const tournamentId = id!;
+    const tournamentId = id;
     const isCurrent = startGuestMutation();
     return runAction(
       async () => {
@@ -218,7 +213,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
   };
 
   const guestWithdraw = (token: string) => {
-    const tournamentId = id!;
+    const tournamentId = id;
     const isCurrent = startGuestMutation();
     return runAction(
       () => axios.delete(guestApplicationUrl(tournamentId), { headers: guestTokenHeaders(token) }),
@@ -242,28 +237,19 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
     }
   };
 
-  const backToTournament = (
-    <Button component={RouterLink} to={`/tournaments/${id}`} variant="outlined" sx={{ alignSelf: 'flex-start' }}>
-      До сторінки турніру
+  const showParticipantsButton = (
+    <Button variant="outlined" onClick={onOpenParticipants} sx={{ alignSelf: 'flex-start' }}>
+      Склад і розсадка
     </Button>
   );
 
   const renderBody = () => {
     if (loadState === 'loading') return <Typography variant="body2">Завантаження…</Typography>;
     if (loadState === 'error') return <Typography color="error">Не вдалося завантажити.</Typography>;
-    if (loadState === 'notFound' || !tournament) {
-      return (
-        <Stack spacing={2}>
-          <Typography>Турнір не знайдено.</Typography>
-          {backToTournament}
-        </Stack>
-      );
-    }
-
     const view = resolveApplyView({
       authType,
       hasAvatar: Boolean(user?.avatarUrl) && !avatarMissing,
-      tournamentStatus: tournament.status,
+      tournamentStatus,
       myStatus,
       guestStatus,
     });
@@ -293,7 +279,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
           </Stack>
         );
       case 'guestSubmitted': {
-        const link = guestToken ? guestApplicationLink(window.location.origin, id!, guestToken) : null;
+        const link = guestToken ? guestApplicationLink(window.location.origin, id, guestToken) : null;
         return (
           <Stack spacing={2}>
             <Typography>Вашу заявку подано.</Typography>
@@ -316,7 +302,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
                 </Stack>
               </Stack>
             ) : null}
-            {guestToken && tournament.status === 'draft' && guestStatus !== 'rejected' ? (
+            {guestToken && tournamentStatus === 'draft' && guestStatus !== 'rejected' ? (
               <Button
                 variant="outlined"
                 color="error"
@@ -327,7 +313,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
                 Відкликати заявку
               </Button>
             ) : null}
-            {backToTournament}
+            {showParticipantsButton}
           </Stack>
         );
       }
@@ -347,10 +333,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
         );
       case 'closed':
         return (
-          <Stack spacing={2}>
-            <Typography>Набір закрито.</Typography>
-            {backToTournament}
-          </Stack>
+          <Typography>Набір закрито.</Typography>
         );
       case 'avatar':
         return (
@@ -361,15 +344,9 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
         );
       case 'form':
         return (
-          <Stack spacing={1} alignItems="flex-start">
-            <Button variant="contained" size="large" disabled={busy} onClick={() => void apply()}>
-              Податись на участь
-            </Button>
-            <Typography variant="body2" color="text.secondary">
-              {formatDateUkVancouver(tournament.scheduledDate)}
-              {tournament.clubName ? ` · ${tournament.clubName}` : ''}
-            </Typography>
-          </Stack>
+          <Button variant="contained" size="large" disabled={busy} onClick={() => void apply()} sx={{ alignSelf: 'flex-start' }}>
+            Податись на участь
+          </Button>
         );
       case 'submitted':
         return (
@@ -377,14 +354,12 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
             <Typography>Вашу заявку подано.</Typography>
             {myStatus ? <Typography>Статус: {APPLICATION_STATUS_UA[myStatus]}</Typography> : null}
             <Stack direction="row" gap={1} flexWrap="wrap">
-              {tournament.status === 'draft' ? (
+              {tournamentStatus === 'draft' ? (
                 <Button variant="outlined" color="error" disabled={busy} onClick={() => void withdraw()}>
                   Відкликати заявку
                 </Button>
               ) : null}
-              <Button component={RouterLink} to={`/tournaments/${id}`} variant="outlined">
-                Сторінка турніру
-              </Button>
+              {showParticipantsButton}
               <Button component={RouterLink} to={`/tournaments/${id}/applications`} variant="text">
                 Список заявок
               </Button>
@@ -395,25 +370,9 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
   };
 
   return (
-    <AppTheme {...props}>
-      <CssBaseline enableColorScheme />
-      <BrandPage eyebrow="Заявки на участь" title={tournament?.name ?? 'Податись на участь'}>
-        <Stack spacing={2}>
-          {tournament ? (
-            <TournamentAnnouncement posterUrl={tournament.posterUrl} description={tournament.publicDescription}>
-              {renderBody()}
-              {id ? (
-                <>
-                  <TournamentParticipantsPreview tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
-                  <TournamentShareLink tournamentId={id} hide="apply" />
-                </>
-              ) : null}
-            </TournamentAnnouncement>
-          ) : (
-            renderBody()
-          )}
-        </Stack>
-      </BrandPage>
-    </AppTheme>
+    <Stack spacing={3}>
+      {renderBody()}
+      <TournamentParticipantsPreview tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
+    </Stack>
   );
 }

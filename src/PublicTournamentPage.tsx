@@ -21,7 +21,7 @@ import Tab from '@mui/material/Tab';
 import { alpha } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import AppTheme from './theme/AppTheme';
 import BrandPage from './components/brand/BrandPage';
@@ -32,6 +32,7 @@ import TournamentSeatingTiles from './components/TournamentSeatingTiles';
 import TournamentCheerTab from './components/TournamentCheerTab';
 import TournamentShareLink from './components/TournamentShareLink';
 import TournamentAnnouncement from './components/TournamentAnnouncement';
+import TournamentApplyPanel from './components/TournamentApplyPanel';
 import { useAuth } from './AuthProvider';
 import DownloadIcon from '@mui/icons-material/Download';
 import YouTubeIcon from '@mui/icons-material/YouTube';
@@ -39,9 +40,17 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import EventSeatOutlinedIcon from '@mui/icons-material/EventSeatOutlined';
 import LeaderboardOutlinedIcon from '@mui/icons-material/LeaderboardOutlined';
 import VolunteerActivismOutlinedIcon from '@mui/icons-material/VolunteerActivismOutlined';
+import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import { downloadSeatingAsPng } from './utils/seatingPngExport';
 import { resolveTournamentYoutubeHref } from './constants/youtube';
 import { notify } from './components/feedback/feedback';
+import {
+  availableTournamentTabs,
+  isClosedApplyRequest,
+  resolveTournamentTab,
+  tournamentTabSearch,
+  type TournamentTabKey,
+} from './utils/tournamentTabs';
 
 type PublicPlayer = { id: string; nickname: string; avatarUrl: string | null };
 type PublicSlot = { seatIndex: number; players: PublicPlayer[] };
@@ -419,6 +428,14 @@ const standingsColumns: GridColDef<PublicStandingRow>[] = [
   },
 ];
 
+const TAB_DEFS: Record<TournamentTabKey, { label: string; icon: React.ReactElement }> = {
+  participants: { label: 'Учасники', icon: <GroupsOutlinedIcon /> },
+  seating: { label: 'Розсадка', icon: <EventSeatOutlinedIcon /> },
+  results: { label: 'Результати', icon: <LeaderboardOutlinedIcon /> },
+  cheer: { label: 'Підтримати учасника', icon: <VolunteerActivismOutlinedIcon /> },
+  apply: { label: 'Заявка', icon: <HowToRegOutlinedIcon /> },
+};
+
 export default function PublicTournamentPage(props: { disableCustomTheme?: boolean }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -426,9 +443,32 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
   const [data, setData] = React.useState<PublicPayload | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [, startTabContentTransition] = React.useTransition();
-  /** Відразу для MUI Tabs (`value`); контент рендериться з `contentTab` після transition. */
-  const [tab, setTab] = React.useState(0);
-  const [contentTab, setContentTab] = React.useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const availableTabs = React.useMemo(() => availableTournamentTabs(data?.status ?? ''), [data?.status]);
+  /** Вкладка живе в `?tab=`, тож на неї є пряме посилання. MUI Tabs читає її відразу (`value`). */
+  const tab = resolveTournamentTab(tabParam, availableTabs);
+  /** Контент рендериться з `contentTab` після transition. */
+  const [contentTab, setContentTab] = React.useState<TournamentTabKey>(tab);
+
+  const selectTab = React.useCallback(
+    (key: TournamentTabKey) => {
+      const search = tournamentTabSearch(key);
+      setSearchParams(search ? { tab: key } : {}, { replace: true });
+    },
+    [setSearchParams],
+  );
+
+  React.useEffect(() => {
+    startTabContentTransition(() => setContentTab(tab));
+  }, [tab]);
+
+  // Посилання на подачу заявки відкрили, коли набір закрито: пояснюємо і лишаємо на типовій вкладці.
+  React.useEffect(() => {
+    if (!data || !isClosedApplyRequest(tabParam, availableTabs)) return;
+    notify.info('Набір на турнір закрито.');
+    setSearchParams({}, { replace: true });
+  }, [data, tabParam, availableTabs, setSearchParams]);
   const [liveGameLoading, setLiveGameLoading] = React.useState(false);
   const publicSeatingExportRef = React.useRef<HTMLDivElement>(null);
   const [seatingDownloadBusy, setSeatingDownloadBusy] = React.useState(false);
@@ -646,7 +686,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                   {data.status === 'draft' && id && (
                     <>
                       {!isClubOwnerPublic && (
-                        <Button component={RouterLink} to={`/tournaments/${id}/apply`} variant="contained" size="small">
+                        <Button variant="contained" size="small" onClick={() => selectTab('apply')}>
                           Податись на участь
                         </Button>
                       )}
@@ -656,7 +696,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                     </>
                   )}
                 </Stack>
-                {id ? <TournamentShareLink tournamentId={id} hide="page" /> : null}
+                {id && data.status === 'draft' ? <TournamentShareLink tournamentId={id} hide="page" /> : null}
               </Stack>
 
               <TournamentAnnouncement posterUrl={data.posterUrl ?? null} description="">
@@ -682,12 +722,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
               >
                 <Tabs
                   value={tab}
-                  onChange={(_, v) => {
-                    setTab(v);
-                    startTabContentTransition(() => {
-                      setContentTab(v);
-                    });
-                  }}
+                  onChange={(_, v: TournamentTabKey) => selectTab(v)}
                   variant={showTabLabels ? 'scrollable' : 'fullWidth'}
                   scrollButtons={showTabLabels ? 'auto' : false}
                   allowScrollButtonsMobile={false}
@@ -720,30 +755,16 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                     },
                   }}
                 >
-                  <Tab
-                    icon={<GroupsOutlinedIcon />}
-                    label={showTabLabels ? 'Учасники' : undefined}
-                    iconPosition={showTabLabels ? 'start' : 'top'}
-                    aria-label="Учасники"
-                  />
-                  <Tab
-                    icon={<EventSeatOutlinedIcon />}
-                    label={showTabLabels ? 'Розсадка' : undefined}
-                    iconPosition={showTabLabels ? 'start' : 'top'}
-                    aria-label="Розсадка"
-                  />
-                  <Tab
-                    icon={<LeaderboardOutlinedIcon />}
-                    label={showTabLabels ? 'Результати' : undefined}
-                    iconPosition={showTabLabels ? 'start' : 'top'}
-                    aria-label="Результати"
-                  />
-                  <Tab
-                    icon={<VolunteerActivismOutlinedIcon />}
-                    label={showTabLabels ? 'Підтримати учасника' : undefined}
-                    iconPosition={showTabLabels ? 'start' : 'top'}
-                    aria-label="Підтримати учасника"
-                  />
+                  {availableTabs.map((key) => (
+                    <Tab
+                      key={key}
+                      value={key}
+                      icon={TAB_DEFS[key].icon}
+                      label={showTabLabels ? TAB_DEFS[key].label : undefined}
+                      iconPosition={showTabLabels ? 'start' : 'top'}
+                      aria-label={TAB_DEFS[key].label}
+                    />
+                  ))}
                 </Tabs>
                 {!data.clubName?.trim() ? (
                   <PublicTournamentYoutubeButton
@@ -772,7 +793,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                 </Box>
               ) : (
                 <>
-                  {contentTab === 0 ? (
+                  {contentTab === 'participants' ? (
                     <Box sx={{ pt: 1, width: '100%', minWidth: 0, alignSelf: 'stretch' }}>
                       {data.participantSlots.length === 0 ? (
                         <TableContainer
@@ -805,7 +826,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                     </Box>
                   ) : null}
 
-                  {contentTab === 1 ? (
+                  {contentTab === 'seating' ? (
                     <Box sx={{ pt: 1 }}>
                       {!data.seatingByGame ? (
                         <Typography variant="body2" color="text.secondary">
@@ -841,7 +862,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                     </Box>
                   ) : null}
 
-                  {contentTab === 2 ? (
+                  {contentTab === 'results' ? (
                     <Box sx={{ pt: 1, width: '100%' }}>
                       {data.hideResultsAfterHalf && data.status !== 'completed' ? (
                         <Alert severity="info" sx={{ mb: 2 }}>
@@ -905,13 +926,23 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                     </Box>
                   ) : null}
 
-                  {contentTab === 3 && id ? (
+                  {contentTab === 'cheer' && id ? (
                     <TournamentCheerTab
                       tournamentId={id}
                       slots={data.participantSlots}
                       currentUserId={user?._id != null ? String(user._id) : null}
                       isLoggedIn={Boolean(user)}
                     />
+                  ) : null}
+
+                  {contentTab === 'apply' && id ? (
+                    <Box sx={{ pt: 1 }}>
+                      <TournamentApplyPanel
+                        tournamentId={id}
+                        tournamentStatus={data.status}
+                        onOpenParticipants={() => selectTab('participants')}
+                      />
+                    </Box>
                   ) : null}
                 </>
               )}

@@ -201,15 +201,15 @@ describe('tournamentHeaderUrl', () => {
 });
 
 describe('tournamentLinks', () => {
-  it('сторінка турніру й афіша з подачею — окремі адреси', () => {
-    expect(tournamentLinks('a1')).toEqual({ page: '/tournaments/a1', apply: '/tournaments/a1/apply' });
+  it('сторінка турніру і вкладка подачі заявки — окремі адреси', () => {
+    expect(tournamentLinks('a1')).toEqual({ page: '/tournaments/a1', apply: '/tournaments/a1?tab=apply' });
   });
 });
 
 describe('announcementTarget', () => {
   it('ще не подав: афіша з подачею', () => {
     expect(announcementTarget({ tournamentId: 'a1', applied: false, isClub: false })).toEqual({
-      to: '/tournaments/a1/apply',
+      to: '/tournaments/a1?tab=apply',
       linkLabel: 'Податись',
       text: '— відкрито реєстрацію',
     });

@@ -49,9 +49,9 @@ function ShareLinkRow({ label, url }: { label: string; url: string }) {
 export type ShareLinkKind = 'page' | 'apply';
 
 /**
- * Публічні посилання для шерінгу: сторінка турніру (склад, розсадка, ігри) і афіша з подачею заявки.
+ * Публічні посилання для шерінгу: сторінка турніру (склад, розсадка, ігри) і її вкладка подачі заявки.
  * За замовчуванням показуються обидва (так у налаштуваннях турніру).
- * На афіші `hide="apply"`, на сторінці турніру `hide="page"`: посилання на поточну сторінку не показуємо.
+ * На самій сторінці турніру `hide="page"`: посилання на поточну сторінку не показуємо.
  * В кабінет клубу вони не ведуть.
  */
 export default function TournamentShareLink({
@@ -68,7 +68,7 @@ export default function TournamentShareLink({
         <ShareLinkRow label="Сторінка турніру" url={`${window.location.origin}${links.page}`} />
       ) : null}
       {hide !== 'apply' ? (
-        <ShareLinkRow label="Афіша і подача заявки" url={`${window.location.origin}${links.apply}`} />
+        <ShareLinkRow label="Подача заявки" url={`${window.location.origin}${links.apply}`} />
       ) : null}
     </Stack>
   );

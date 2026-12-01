@@ -1,3 +1,5 @@
+import { tournamentTabSearch } from './tournamentTabs';
+
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
 
 export type ApplicationRow = {
@@ -100,9 +102,10 @@ export function tournamentHeaderUrl(id: string, isClubUser: boolean): string {
   return isClubUser ? `/tournament/${id}` : applyInfoUrl(id);
 }
 
-/** Публічні адреси турніру: сама сторінка (склад, розсадка, ігри) і афіша з подачею заявки. */
+/** Публічні адреси турніру: сторінка (склад, розсадка, ігри) і вкладка подачі заявки на ній. */
 export function tournamentLinks(id: string): { page: string; apply: string } {
-  return { page: `/tournaments/${id}`, apply: `/tournaments/${id}/apply` };
+  const page = `/tournaments/${id}`;
+  return { page, apply: `${page}${tournamentTabSearch('apply')}` };
 }
 
 /**

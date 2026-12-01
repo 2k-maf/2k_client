@@ -1,5 +1,5 @@
 import React from 'react';
-import {BrowserRouter, Routes, Route, Navigate, useParams} from "react-router-dom";
+import {BrowserRouter, Routes, Route, Navigate, useLocation, useParams} from "react-router-dom";
 import MarketingPage from "./MarketingPage";
 import SignUp from "./SignUp";
 import SignIn from "./SignIn";
@@ -24,7 +24,7 @@ import Rules from "./Rules";
 import ResetPassword from "./ResetPassword";
 import PublicTournamentPage from "./PublicTournamentPage";
 import TournamentApplicationsPage from "./TournamentApplicationsPage";
-import TournamentApplyPage from "./TournamentApplyPage";
+import { tournamentLinks } from "./utils/tournamentApplications";
 import StreamOverlay from "./stream/StreamOverlay";
 import NotFound from "./NotFound";
 
@@ -38,6 +38,17 @@ function DashboardTournamentGame() {
 function DashboardRatingGameEdit() {
   const { gameId } = useParams<{ gameId: string }>();
   return <NewGame key={`rating-${gameId}`} />;
+}
+
+/**
+ * Старе посилання `/tournaments/:id/apply` (його вже роздали) веде на вкладку подачі заявки.
+ * Фрагмент `#g=` зберігаємо: це приватне посилання гостя на власну заявку.
+ */
+function TournamentApplyRedirect() {
+  const { id } = useParams<{ id: string }>();
+  const { hash } = useLocation();
+  const [pathname, search] = tournamentLinks(id ?? '').apply.split('?');
+  return <Navigate replace to={{ pathname, search: `?${search}`, hash }} />;
 }
 
 const App = () => {
@@ -57,7 +68,7 @@ const App = () => {
           <Route path="clubs" element={<ClubsList />} />
           <Route path="tournaments/:id" element={<PublicTournamentPage />} />
           <Route path="tournaments/:id/applications" element={<TournamentApplicationsPage />} />
-          <Route path="tournaments/:id/apply" element={<TournamentApplyPage />} />
+          <Route path="tournaments/:id/apply" element={<TournamentApplyRedirect />} />
           <Route path="overlay" element={<StreamOverlay />} />
           <Route path="new-game" element={<NewGame />} />
           <Route path="profile" element={<PrivateRoute Component={DashboardHome}/>} />
