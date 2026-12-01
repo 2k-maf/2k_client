@@ -405,7 +405,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
               {id ? (
                 <>
                   <TournamentParticipantsPreview tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
-                  <TournamentShareLink tournamentId={id} />
+                  <TournamentShareLink tournamentId={id} hide="apply" />
                 </>
               ) : null}
             </TournamentAnnouncement>
