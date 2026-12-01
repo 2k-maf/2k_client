@@ -1,13 +1,18 @@
 import * as React from 'react';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import FormatListBulletedOutlinedIcon from '@mui/icons-material/FormatListBulletedOutlined';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import AvatarUploadButton from './AvatarUploadButton';
 import GuestApplyForm, { type GuestApplyInput } from './GuestApplyForm';
-import TournamentParticipantsPreview from './TournamentParticipantsPreview';
 import axios from '../axios';
 import { useAuth } from '../AuthProvider';
 import { notify } from './feedback/feedback';
@@ -247,10 +252,42 @@ export default function TournamentApplyPanel({
     }
   };
 
-  const showParticipantsButton = (
-    <Button variant="outlined" onClick={onOpenParticipants} sx={{ alignSelf: 'flex-start' }}>
-      Склад і розсадка
-    </Button>
+  /** Статус заявки одним рядком і три дії іконками: великі кнопки зливались із текстом. */
+  const submittedRow = (status: ApplicationStatus | null, onWithdraw: (() => void) | null) => (
+    <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
+      <Typography variant="body2">Заявку подано</Typography>
+      {status ? (
+        <Chip
+          size="small"
+          label={APPLICATION_STATUS_UA[status]}
+          color={status === 'approved' ? 'success' : status === 'rejected' ? 'error' : 'default'}
+        />
+      ) : null}
+      {onWithdraw ? (
+        <Tooltip title="Відкликати заявку">
+          <span>
+            <IconButton size="small" color="error" disabled={busy} aria-label="Відкликати заявку" onClick={onWithdraw}>
+              <UndoOutlinedIcon fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+      ) : null}
+      <Tooltip title="Склад і розсадка">
+        <IconButton size="small" aria-label="Склад і розсадка" onClick={onOpenParticipants}>
+          <GroupsOutlinedIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Tooltip title="Список заявок">
+        <IconButton
+          size="small"
+          aria-label="Список заявок"
+          component={RouterLink}
+          to={`/tournaments/${id}/applications`}
+        >
+          <FormatListBulletedOutlinedIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    </Stack>
   );
 
   const renderBody = () => {
@@ -291,9 +328,13 @@ export default function TournamentApplyPanel({
       case 'guestSubmitted': {
         const link = guestToken ? guestApplicationLink(window.location.origin, id, guestToken) : null;
         return (
-          <Stack spacing={2}>
-            <Typography>Вашу заявку подано.</Typography>
-            {guestStatus ? <Typography>Статус: {APPLICATION_STATUS_UA[guestStatus]}</Typography> : null}
+          <Stack spacing={1.5}>
+            {submittedRow(
+              guestStatus,
+              guestToken && tournamentStatus === 'draft' && guestStatus !== 'rejected'
+                ? () => void guestWithdraw(guestToken)
+                : null,
+            )}
             {link ? (
               <Stack spacing={1}>
                 <Typography variant="body2">
@@ -312,18 +353,6 @@ export default function TournamentApplyPanel({
                 </Stack>
               </Stack>
             ) : null}
-            {guestToken && tournamentStatus === 'draft' && guestStatus !== 'rejected' ? (
-              <Button
-                variant="outlined"
-                color="error"
-                disabled={busy}
-                onClick={() => void guestWithdraw(guestToken)}
-                sx={{ alignSelf: 'flex-start' }}
-              >
-                Відкликати заявку
-              </Button>
-            ) : null}
-            {showParticipantsButton}
           </Stack>
         );
       }
@@ -359,30 +388,9 @@ export default function TournamentApplyPanel({
           </Button>
         );
       case 'submitted':
-        return (
-          <Stack spacing={2}>
-            <Typography>Вашу заявку подано.</Typography>
-            {myStatus ? <Typography>Статус: {APPLICATION_STATUS_UA[myStatus]}</Typography> : null}
-            <Stack direction="row" gap={1} flexWrap="wrap">
-              {tournamentStatus === 'draft' ? (
-                <Button variant="outlined" color="error" disabled={busy} onClick={() => void withdraw()}>
-                  Відкликати заявку
-                </Button>
-              ) : null}
-              {showParticipantsButton}
-              <Button component={RouterLink} to={`/tournaments/${id}/applications`} variant="text">
-                Список заявок
-              </Button>
-            </Stack>
-          </Stack>
-        );
+        return submittedRow(myStatus, tournamentStatus === 'draft' ? () => void withdraw() : null);
     }
   };
 
-  return (
-    <Stack spacing={3}>
-      {renderBody()}
-      <TournamentParticipantsPreview tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
-    </Stack>
-  );
+  return renderBody();
 }
