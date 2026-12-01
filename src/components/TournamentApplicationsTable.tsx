@@ -12,7 +12,12 @@ import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import RemoteAvatar from './brand/RemoteAvatar';
-import { APPLICATION_STATUS_UA, applicationRowKey, type ApplicationRow } from '../utils/tournamentApplications';
+import {
+  APPLICATION_STATUS_UA,
+  applicationRowKey,
+  formatRating,
+  type ApplicationRow,
+} from '../utils/tournamentApplications';
 
 type Props = {
   /** Рядки в порядку, у якому їх віддав сервер. */
@@ -32,8 +37,6 @@ const headSx = {
     borderBottom: 'none',
   },
 };
-
-const formatRating = (rating: number | null) => (rating == null ? '—' : rating.toFixed(1));
 
 export default function TournamentApplicationsTable({ rows, actions, showContact }: Props) {
   const columnCount = 5 + (showContact ? 1 : 0) + (actions ? 1 : 0);

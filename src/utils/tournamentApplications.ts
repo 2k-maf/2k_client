@@ -67,6 +67,11 @@ export function resolveApplyView(input: {
   return 'form';
 }
 
+/** Рейтинг з одним знаком після коми; порожній — тире. */
+export function formatRating(rating: number | null): string {
+  return rating == null ? '—' : rating.toFixed(1);
+}
+
 /** Текст помилки зміни статусу заявки для notify.error (код сервера -> українське повідомлення). */
 export function applicationErrorMessage(serverError: unknown): string {
   if (serverError === 'TOURNAMENT_NOT_OPEN') return 'Набір закрито: турнір вже почався';

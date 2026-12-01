@@ -8,6 +8,7 @@ import {
   applicationRowKey,
   applyInfoUrl,
   createLatestGuard,
+  formatRating,
   isAuthSettled,
   resolveApplyView,
   tournamentHeaderUrl,
@@ -205,6 +206,16 @@ describe('tournamentSharePath', () => {
   it('інші статуси: публічна сторінка турніру', () => {
     expect(tournamentSharePath('a1', 'in_progress')).toBe('/tournaments/a1');
     expect(tournamentSharePath('a1', 'completed')).toBe('/tournaments/a1');
+  });
+});
+
+describe('formatRating', () => {
+  it('один знак після коми', () => {
+    expect(formatRating(1234.56)).toBe('1234.6');
+    expect(formatRating(10)).toBe('10.0');
+  });
+  it('немає рейтингу — тире', () => {
+    expect(formatRating(null)).toBe('—');
   });
 });
 

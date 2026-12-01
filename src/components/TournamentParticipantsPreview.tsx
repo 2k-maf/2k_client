@@ -5,9 +5,28 @@ import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router-dom';
 import RemoteAvatar from './brand/RemoteAvatar';
 import axios from '../axios';
-import { applicationRowKey, type ApplicationRow } from '../utils/tournamentApplications';
+import { applicationRowKey, formatRating, type ApplicationRow } from '../utils/tournamentApplications';
 
 type ApplicationsPayload = { items: ApplicationRow[]; capacity: number; approvedCount: number };
+
+function ParticipantLine({ row }: { row: ApplicationRow }) {
+  return (
+    <Stack direction="row" alignItems="center" gap={1} sx={{ minWidth: 0 }}>
+      <RemoteAvatar avatarUrl={row.avatarUrl} nickname={row.nickname} sx={{ width: 28, height: 28, fontSize: 14 }} />
+      <Typography variant="body2" noWrap sx={{ fontWeight: 600, minWidth: 0, maxWidth: 180 }}>
+        {row.nickname}
+      </Typography>
+      {row.isGuest ? (
+        <Typography variant="caption" color="text.secondary">
+          гість
+        </Typography>
+      ) : null}
+      <Typography variant="caption" color="text.secondary" noWrap sx={{ ml: 'auto', whiteSpace: 'nowrap' }}>
+        Рейтинг {formatRating(row.rating)} · Місце {row.rank ?? '—'} · Ігор {row.totalGames}
+      </Typography>
+    </Stack>
+  );
+}
 
 function PeopleGroup({ title, rows, emptyText }: { title: string; rows: ApplicationRow[]; emptyText?: string }) {
   return (
@@ -20,14 +39,9 @@ function PeopleGroup({ title, rows, emptyText }: { title: string; rows: Applicat
           {emptyText}
         </Typography>
       ) : (
-        <Stack direction="row" flexWrap="wrap" gap={1.5}>
+        <Stack spacing={0.75}>
           {rows.map((row) => (
-            <Stack key={applicationRowKey(row)} direction="row" alignItems="center" gap={0.75} sx={{ minWidth: 0 }}>
-              <RemoteAvatar avatarUrl={row.avatarUrl} nickname={row.nickname} sx={{ width: 28, height: 28, fontSize: 14 }} />
-              <Typography variant="body2" noWrap sx={{ maxWidth: 160 }}>
-                {row.nickname}
-              </Typography>
-            </Stack>
+            <ParticipantLine key={applicationRowKey(row)} row={row} />
           ))}
         </Stack>
       )}
@@ -36,7 +50,8 @@ function PeopleGroup({ title, rows, emptyText }: { title: string; rows: Applicat
 }
 
 /**
- * Коротко для афіші: схвалені учасники й подані заявки з аватарками, лічильник і посилання на всі заявки.
+ * Коротко для афіші: схвалені учасники й подані заявки з аватарками, рейтингом, місцем і кількістю ігор,
+ * лічильник і посилання на всі заявки.
  * `reloadKey` змінюється, коли поточний користувач подав або відкликав заявку, і список оновлюється.
  */
 export default function TournamentParticipantsPreview({
