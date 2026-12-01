@@ -15,7 +15,6 @@ import Chip from '@mui/material/Chip';
 import Button from '@mui/material/Button';
 import Alert from '@mui/material/Alert';
 import CircularProgress from '@mui/material/CircularProgress';
-import Divider from '@mui/material/Divider';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import { alpha } from '@mui/material/styles';
@@ -30,7 +29,6 @@ import { formatDateUkVancouver } from './utils/vancouverDate';
 import RemoteAvatar from './components/brand/RemoteAvatar';
 import TournamentSeatingTiles from './components/TournamentSeatingTiles';
 import TournamentCheerTab from './components/TournamentCheerTab';
-import TournamentShareLink from './components/TournamentShareLink';
 import TournamentAnnouncement from './components/TournamentAnnouncement';
 import TournamentApplyPanel from './components/TournamentApplyPanel';
 import { useAuth } from './AuthProvider';
@@ -45,12 +43,13 @@ import { downloadSeatingAsPng } from './utils/seatingPngExport';
 import { resolveTournamentYoutubeHref } from './constants/youtube';
 import { notify } from './components/feedback/feedback';
 import {
+  APPLY_TAB_HIDDEN_MESSAGE,
+  applyTabHiddenReason,
   availableTournamentTabs,
-  isClosedApplyRequest,
   resolveTournamentTab,
-  tournamentTabSearch,
   type TournamentTabKey,
 } from './utils/tournamentTabs';
+import { useMyApplicationStatus } from './hooks/useMyApplicationStatus';
 
 type PublicPlayer = { id: string; nickname: string; avatarUrl: string | null };
 type PublicSlot = { seatIndex: number; players: PublicPlayer[] };
@@ -445,17 +444,21 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
   const [, startTabContentTransition] = React.useTransition();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const availableTabs = React.useMemo(() => availableTournamentTabs(data?.status ?? ''), [data?.status]);
+  const isClub = user?.authType === 'Клуб';
+  const { status: applicationStatus, setStatus: setApplicationStatus } = useMyApplicationStatus(id);
+  const viewer = React.useMemo(
+    () => ({ tournamentStatus: data?.status ?? '', applicationStatus, isClub }),
+    [data?.status, applicationStatus, isClub],
+  );
+  const applyHidden = data ? applyTabHiddenReason(viewer) : null;
+  const availableTabs = React.useMemo(() => availableTournamentTabs(viewer), [viewer]);
   /** Вкладка живе в `?tab=`, тож на неї є пряме посилання. MUI Tabs читає її відразу (`value`). */
   const tab = resolveTournamentTab(tabParam, availableTabs);
   /** Контент рендериться з `contentTab` після transition. */
   const [contentTab, setContentTab] = React.useState<TournamentTabKey>(tab);
 
   const selectTab = React.useCallback(
-    (key: TournamentTabKey) => {
-      const search = tournamentTabSearch(key);
-      setSearchParams(search ? { tab: key } : {}, { replace: true });
-    },
+    (key: TournamentTabKey) => setSearchParams({ tab: key }, { replace: true }),
     [setSearchParams],
   );
 
@@ -463,12 +466,13 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
     startTabContentTransition(() => setContentTab(tab));
   }, [tab]);
 
-  // Посилання на подачу заявки відкрили, коли набір закрито: пояснюємо і лишаємо на типовій вкладці.
+  // Посилання на вкладку заявки відкрили, а вона недоступна (набір закрито, заявку схвалено, відвідувач — клуб):
+  // пояснюємо причину і лишаємо на першій доступній вкладці.
   React.useEffect(() => {
-    if (!data || !isClosedApplyRequest(tabParam, availableTabs)) return;
-    notify.info('Набір на турнір закрито.');
+    if (tabParam !== 'apply' || !applyHidden) return;
+    notify.info(APPLY_TAB_HIDDEN_MESSAGE[applyHidden]);
     setSearchParams({}, { replace: true });
-  }, [data, tabParam, availableTabs, setSearchParams]);
+  }, [tabParam, applyHidden, setSearchParams]);
   const [liveGameLoading, setLiveGameLoading] = React.useState(false);
   const publicSeatingExportRef = React.useRef<HTMLDivElement>(null);
   const [seatingDownloadBusy, setSeatingDownloadBusy] = React.useState(false);
@@ -569,23 +573,15 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
           ) : !data ? (
             <Typography variant="body2">Завантаження…</Typography>
           ) : (
-            <Stack spacing={1.5}>
-              <Stack spacing={0.75}>
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  justifyContent="space-between"
-                  gap={2}
-                  flexWrap="wrap"
-                  sx={{ rowGap: 1.25, columnGap: 2 }}
-                >
-                  <Stack
-                    direction="row"
-                    alignItems="center"
-                    flexWrap="wrap"
-                    gap={1.25}
-                    sx={{ flex: '1 1 200px', minWidth: 0 }}
-                  >
+            <Stack spacing={1.25}>
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                flexWrap="wrap"
+                sx={{ rowGap: 1, columnGap: 2 }}
+              >
+                <Stack direction="row" flexWrap="wrap" gap={0.75} alignItems="center" sx={{ flex: '1 1 auto', minWidth: 0 }}>
                     {isClubOwnerPublic && data.status === 'in_progress' && id && (
                       <Button
                         type="button"
@@ -607,7 +603,26 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                         {liveGameLoading ? '…' : 'Діюча гра'}
                       </Button>
                     )}
-                  </Stack>
+                  <Chip
+                    label={statusUa[data.status] || data.status}
+                    color={data.status === 'in_progress' ? 'success' : data.status === 'completed' ? 'default' : 'primary'}
+                    size="small"
+                    sx={{ height: 24, '& .MuiChip-label': { px: 1, typography: 'caption' } }}
+                  />
+                  {data.scheduledDate ? (
+                    <Typography variant="caption" color="text.secondary">
+                      {formatDateUkVancouver(data.scheduledDate)}
+                    </Typography>
+                  ) : null}
+                  <Typography variant="caption" color="text.secondary">
+                    Ігор: {data.numGames}
+                  </Typography>
+                  {data.status === 'draft' && id && isClub && (
+                    <Button component={RouterLink} to={`/tournaments/${id}/applications`} variant="outlined" size="small">
+                      Заявки
+                    </Button>
+                  )}
+                </Stack>
                   {data.clubName?.trim() ? (
                     <Stack
                       direction="row"
@@ -625,8 +640,8 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                         avatarUrl={data.clubAvatarUrl}
                         nickname={data.clubName}
                         sx={{
-                          width: { xs: 44, sm: 52 },
-                          height: { xs: 44, sm: 52 },
+                          width: { xs: 36, sm: 40 },
+                          height: { xs: 36, sm: 40 },
                           fontSize: { xs: '1rem', sm: '1.2rem' },
                           flexShrink: 0,
                           border: (t) => `2px solid ${alpha(t.palette.primary.main, 0.35)}`,
@@ -639,7 +654,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                           letterSpacing: 0.4,
                           lineHeight: 1.35,
                           textAlign: { xs: 'left', sm: 'right' },
-                          flex: 1,
+                          flex: { xs: 1, sm: '0 1 auto' },
                           minWidth: 0,
                         }}
                       >
@@ -667,39 +682,10 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                       />
                     </Stack>
                   ) : null}
-                </Stack>
-                <Stack direction="row" flexWrap="wrap" gap={0.75} alignItems="center">
-                  <Chip
-                    label={statusUa[data.status] || data.status}
-                    color={data.status === 'in_progress' ? 'success' : data.status === 'completed' ? 'default' : 'primary'}
-                    size="small"
-                    sx={{ height: 24, '& .MuiChip-label': { px: 1, typography: 'caption' } }}
-                  />
-                  {data.scheduledDate ? (
-                    <Typography variant="caption" color="text.secondary">
-                      {formatDateUkVancouver(data.scheduledDate)}
-                    </Typography>
-                  ) : null}
-                  <Typography variant="caption" color="text.secondary">
-                    Ігор: {data.numGames}
-                  </Typography>
-                  {data.status === 'draft' && id && (
-                    <>
-                      {!isClubOwnerPublic && (
-                        <Button variant="contained" size="small" onClick={() => selectTab('apply')}>
-                          Податись на участь
-                        </Button>
-                      )}
-                      <Button component={RouterLink} to={`/tournaments/${id}/applications`} variant="outlined" size="small">
-                        Заявки
-                      </Button>
-                    </>
-                  )}
-                </Stack>
-                {id && data.status === 'draft' ? <TournamentShareLink tournamentId={id} hide="page" /> : null}
               </Stack>
 
-              <TournamentAnnouncement posterUrl={data.posterUrl ?? null} description="">
+              <TournamentAnnouncement posterUrl={data.posterUrl ?? null}>
+                <Stack spacing={1.25}>
                 {data.publicDescription?.trim() ? (
                   <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5 }}>
                     <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
@@ -710,15 +696,12 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                     </Typography>
                   </Paper>
                 ) : null}
-              </TournamentAnnouncement>
-
-              <Divider sx={{ my: 0.5 }} />
 
               <Stack
                 direction={{ xs: 'column', sm: 'row' }}
                 alignItems={{ xs: 'stretch', sm: 'center' }}
                 gap={1}
-                sx={{ flexWrap: 'wrap' }}
+                sx={{ flexWrap: 'wrap', borderBottom: 1, borderColor: 'divider' }}
               >
                 <Tabs
                   value={tab}
@@ -941,12 +924,15 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                         tournamentId={id}
                         tournamentStatus={data.status}
                         onOpenParticipants={() => selectTab('participants')}
+                        onStatusChange={setApplicationStatus}
                       />
                     </Box>
                   ) : null}
                 </>
               )}
-          </Stack>
+                </Stack>
+              </TournamentAnnouncement>
+            </Stack>
         )}
       </BrandPage>
     </AppTheme>

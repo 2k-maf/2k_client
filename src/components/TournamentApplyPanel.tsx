@@ -38,6 +38,8 @@ type TournamentApplyPanelProps = {
   tournamentStatus: string;
   /** Перехід на вкладку зі складом і розсадкою для тих, хто вже подав заявку. */
   onOpenParticipants: () => void;
+  /** Статус власної заявки змінився (подали, відкликали, завантажили): сторінка вирішує, чи лишати вкладку. */
+  onStatusChange: (status: ApplicationStatus | null) => void;
 };
 
 /**
@@ -48,6 +50,7 @@ export default function TournamentApplyPanel({
   tournamentId: id,
   tournamentStatus,
   onOpenParticipants,
+  onStatusChange,
 }: TournamentApplyPanelProps) {
   const location = useLocation();
   const { user } = useAuth();
@@ -130,6 +133,13 @@ export default function TournamentApplyPanel({
       guestMutationGuard.invalidate();
     };
   }, [load, loadGuard, guestMutationGuard]);
+
+  const currentStatus = myStatus ?? guestStatus;
+  React.useEffect(() => {
+    if (loadState === 'ready') onStatusChange(currentStatus);
+    // onStatusChange стабільний на сторінці; реагуємо лише на зміну статусу.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadState, currentStatus]);
 
   /** Виконує запит заявки, а помилку віддає в `onError` за кодом сервера. */
   const runAction = async (

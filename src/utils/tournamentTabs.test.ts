@@ -1,54 +1,75 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyTabHiddenReason,
   availableTournamentTabs,
-  isClosedApplyRequest,
   resolveTournamentTab,
   tournamentTabSearch,
 } from './tournamentTabs';
 
-describe('availableTournamentTabs', () => {
-  it('чернетка: вкладка заявки є останньою', () => {
-    expect(availableTournamentTabs('draft')).toEqual(['participants', 'seating', 'results', 'cheer', 'apply']);
+const viewer = { tournamentStatus: 'draft', applicationStatus: null as string | null, isClub: false };
+
+describe('applyTabHiddenReason', () => {
+  it('набір відкритий, заявки немає: вкладка потрібна', () => {
+    expect(applyTabHiddenReason(viewer)).toBeNull();
   });
-  it('набір закрито: вкладки заявки немає', () => {
-    expect(availableTournamentTabs('in_progress')).not.toContain('apply');
-    expect(availableTournamentTabs('completed')).not.toContain('apply');
+  it('заявка на розгляді або відхилена: вкладка лишається (статус, відкликання)', () => {
+    expect(applyTabHiddenReason({ ...viewer, applicationStatus: 'pending' })).toBeNull();
+    expect(applyTabHiddenReason({ ...viewer, applicationStatus: 'rejected' })).toBeNull();
+  });
+  it('заявку схвалено: вкладки немає', () => {
+    expect(applyTabHiddenReason({ ...viewer, applicationStatus: 'approved' })).toBe('approved');
+  });
+  it('набір закрито: вкладки немає', () => {
+    expect(applyTabHiddenReason({ ...viewer, tournamentStatus: 'in_progress' })).toBe('closed');
+    expect(applyTabHiddenReason({ ...viewer, tournamentStatus: 'completed' })).toBe('closed');
+  });
+  it('клуб заявок не подає: вкладки немає', () => {
+    expect(applyTabHiddenReason({ ...viewer, isClub: true })).toBe('club');
+  });
+  it('закритий набір важливіший за решту причин', () => {
+    expect(
+      applyTabHiddenReason({ tournamentStatus: 'completed', applicationStatus: 'approved', isClub: true }),
+    ).toBe('closed');
+  });
+});
+
+describe('availableTournamentTabs', () => {
+  it('«Заявка» першою, коли доступна', () => {
+    expect(availableTournamentTabs(viewer)).toEqual(['apply', 'participants', 'seating', 'results', 'cheer']);
+  });
+  it('без «Заявки», коли прихована', () => {
+    expect(availableTournamentTabs({ ...viewer, applicationStatus: 'approved' })).toEqual([
+      'participants',
+      'seating',
+      'results',
+      'cheer',
+    ]);
   });
 });
 
 describe('resolveTournamentTab', () => {
-  const draft = availableTournamentTabs('draft');
-  const started = availableTournamentTabs('in_progress');
+  const draft = availableTournamentTabs(viewer);
+  const started = availableTournamentTabs({ ...viewer, tournamentStatus: 'in_progress' });
 
-  it('без параметра: учасники', () => {
-    expect(resolveTournamentTab(null, draft)).toBe('participants');
+  it('без параметра: перша доступна вкладка', () => {
+    expect(resolveTournamentTab(null, draft)).toBe('apply');
+    expect(resolveTournamentTab(null, started)).toBe('participants');
   });
   it('відомі вкладки відкриваються', () => {
+    expect(resolveTournamentTab('seating', draft)).toBe('seating');
     expect(resolveTournamentTab('apply', draft)).toBe('apply');
-    expect(resolveTournamentTab('seating', started)).toBe('seating');
   });
-  it('заявка після початку турніру: учасники', () => {
+  it('недоступна вкладка заявки: перша доступна', () => {
     expect(resolveTournamentTab('apply', started)).toBe('participants');
   });
-  it('сміття: учасники', () => {
-    expect(resolveTournamentTab('x', draft)).toBe('participants');
-  });
-});
-
-describe('isClosedApplyRequest', () => {
-  it('просять заявку, а вона закрита', () => {
-    expect(isClosedApplyRequest('apply', availableTournamentTabs('in_progress'))).toBe(true);
-  });
-  it('набір відкритий або вкладка інша', () => {
-    expect(isClosedApplyRequest('apply', availableTournamentTabs('draft'))).toBe(false);
-    expect(isClosedApplyRequest('seating', availableTournamentTabs('in_progress'))).toBe(false);
-    expect(isClosedApplyRequest(null, availableTournamentTabs('in_progress'))).toBe(false);
+  it('сміття: перша доступна', () => {
+    expect(resolveTournamentTab('x', draft)).toBe('apply');
   });
 });
 
 describe('tournamentTabSearch', () => {
-  it('типова вкладка без параметра, решта з ?tab=', () => {
-    expect(tournamentTabSearch('participants')).toBe('');
+  it('?tab=ключ', () => {
     expect(tournamentTabSearch('apply')).toBe('?tab=apply');
+    expect(tournamentTabSearch('participants')).toBe('?tab=participants');
   });
 });

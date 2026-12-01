@@ -10,7 +10,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import axios from '../axios';
 import { useAuth } from '../AuthProvider';
-import { guestApplicationUrl, guestTokenHeaders, readGuestToken } from '../utils/guestApplication';
+import { useMyApplicationStatus } from '../hooks/useMyApplicationStatus';
 import { announcementTarget, tournamentIdFromPath } from '../utils/tournamentApplications';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 import { brandColors, fg, withAlpha } from '../theme/brand';
@@ -116,40 +116,6 @@ function DismissButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Чи подав поточний відвідувач заявку: гравець — за акаунтом, гість — за токеном у цьому браузері. */
-function useHasApplied(tournamentId: string | undefined): boolean {
-  const authType = useAuth().user?.authType;
-  const [applied, setApplied] = React.useState(false);
-
-  React.useEffect(() => {
-    setApplied(false);
-    if (!tournamentId) return;
-    const guestToken = authType ? null : readGuestToken(tournamentId);
-    const request =
-      authType === 'Учасник'
-        ? axios.get<{ status: string | null }>(`/tournament/${tournamentId}/my-application`)
-        : guestToken
-          ? axios.get<{ status: string | null }>(guestApplicationUrl(tournamentId), {
-              headers: guestTokenHeaders(guestToken),
-            })
-          : null;
-    if (!request) return;
-    let cancelled = false;
-    request
-      .then(({ data }) => {
-        if (!cancelled) setApplied(Boolean(data.status));
-      })
-      .catch(() => {
-        // Без відповіді плашка веде на афішу з подачею, як для нового відвідувача.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [tournamentId, authType]);
-
-  return applied;
-}
-
 /**
  * Плашка під шапкою на кожній сторінці сайту.
  * Відкрита реєстрація (чернетка) важливіша за плашку переможця: її бачить кожен відвідувач.
@@ -159,7 +125,7 @@ export default function UpcomingTournamentBanner() {
   const [recentCompleted, setRecentCompleted] = React.useState<RecentCompletedBanner | null>(null);
   const [tournament, setTournament] = React.useState<UpcomingItem | null>(null);
   const [dismissedId, setDismissedId] = React.useState<string | null>(() => readDismissedBannerId());
-  const applied = useHasApplied(tournament?.id);
+  const applied = useMyApplicationStatus(tournament?.id).status != null;
   const isClub = useAuth().user?.authType === 'Клуб';
   const currentTournamentId = tournamentIdFromPath(useLocation().pathname);
 
