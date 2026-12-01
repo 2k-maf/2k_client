@@ -23,6 +23,8 @@ import {
   adoptGuestToken,
   clearGuestToken,
   guestApplicationLink,
+  guestApplicationUrl,
+  guestTokenHeaders,
   guestApplyErrorMessage,
   saveGuestToken,
 } from './utils/guestApplication';
@@ -46,8 +48,6 @@ type TournamentInfo = {
 
 type LoadState = 'loading' | 'ready' | 'notFound' | 'error';
 
-const guestApplicationUrl = (id: string) => `/public/tournament/${id}/guest-application`;
-const guestTokenHeaders = (token: string) => ({ 'x-guest-token': token });
 
 export default function TournamentApplyPage(props: { disableCustomTheme?: boolean }) {
   const { id } = useParams<{ id: string }>();
@@ -327,6 +327,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
                 Відкликати заявку
               </Button>
             ) : null}
+            {backToTournament}
           </Stack>
         );
       }
@@ -386,6 +387,9 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
                   Відкликати заявку
                 </Button>
               ) : null}
+              <Button component={RouterLink} to={`/tournaments/${id}`} variant="outlined">
+                Сторінка турніру
+              </Button>
               <Button component={RouterLink} to={`/tournaments/${id}/applications`} variant="text">
                 Список заявок
               </Button>
@@ -405,7 +409,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
               {id ? (
                 <>
                   <TournamentParticipantsPreview tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
-                  <TournamentShareLink tournamentId={id} status={tournament.status} />
+                  <TournamentShareLink tournamentId={id} />
                 </>
               ) : null}
             </TournamentAnnouncement>

@@ -100,12 +100,24 @@ export function tournamentHeaderUrl(id: string, isClubUser: boolean): string {
   return isClubUser ? `/tournament/${id}` : applyInfoUrl(id);
 }
 
+/** Публічні адреси турніру: сама сторінка (склад, розсадка, ігри) і афіша з подачею заявки. */
+export function tournamentLinks(id: string): { page: string; apply: string } {
+  return { page: `/tournaments/${id}`, apply: `/tournaments/${id}/apply` };
+}
+
 /**
- * Публічна сторінка, якою діляться: для анонсу (чернетки) це афіша з подачею заявки,
- * далі — сторінка турніру. Не веде в кабінет клубу.
+ * Куди веде плашка анонсу. Хто вже подав заявку (або клуб, що заявок не подає),
+ * йде на сторінку турніру; решта — на афішу з подачею.
  */
-export function tournamentSharePath(id: string, status: string): string {
-  return status === 'draft' ? `/tournaments/${id}/apply` : `/tournaments/${id}`;
+export function announcementTarget(input: { tournamentId: string; applied: boolean; isClub: boolean }): {
+  to: string;
+  linkLabel: string;
+  text: string;
+} {
+  const links = tournamentLinks(input.tournamentId);
+  if (input.applied) return { to: links.page, linkLabel: 'Перейти', text: '— ви подали заявку' };
+  if (input.isClub) return { to: links.page, linkLabel: 'Перейти', text: '— відкрито реєстрацію' };
+  return { to: links.apply, linkLabel: 'Податись', text: '— відкрито реєстрацію' };
 }
 
 /** Лічильник запитів: лише останній запуск має право записувати стан. */

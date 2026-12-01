@@ -20,6 +20,10 @@ function withStorage<T>(action: (storage: Storage) => T, fallback: T): T {
   }
 }
 
+/** Ендпоінт власної гостьової заявки (статус і відкликання за токеном). */
+export const guestApplicationUrl = (tournamentId: string) => `/public/tournament/${tournamentId}/guest-application`;
+export const guestTokenHeaders = (token: string) => ({ 'x-guest-token': token });
+
 export function readGuestToken(tournamentId: string): string | null {
   return withStorage((s) => s.getItem(tokenKey(tournamentId)), null);
 }

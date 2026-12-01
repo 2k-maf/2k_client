@@ -380,9 +380,9 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                 Зіграно: {tournament?.gamesSaved ?? 0}
                 {tournament?.winnerNickname ? ` · Переможець: ${tournament.winnerNickname}` : ''}
               </Typography>
-              {id && tournament?.status ? (
+              {id ? (
                 <Box sx={{ mb: 2 }}>
-                  <TournamentShareLink tournamentId={id} status={tournament.status} />
+                  <TournamentShareLink tournamentId={id} />
                 </Box>
               ) : null}
 

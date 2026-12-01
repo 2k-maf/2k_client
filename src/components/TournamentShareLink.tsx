@@ -8,15 +8,9 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LinkIcon from '@mui/icons-material/Link';
 import { notify } from './feedback/feedback';
 import { copyToClipboard } from '../utils/clipboard';
-import { tournamentSharePath } from '../utils/tournamentApplications';
+import { tournamentLinks } from '../utils/tournamentApplications';
 
-/**
- * Публічне посилання для шерінгу з кнопкою копіювання. Для анонсу веде на афішу з подачею заявки,
- * далі — на публічну сторінку турніру; в кабінет клубу не веде ніколи.
- */
-export default function TournamentShareLink({ tournamentId, status }: { tournamentId: string; status: string }) {
-  const url = `${window.location.origin}${tournamentSharePath(tournamentId, status)}`;
-
+function ShareLinkRow({ label, url }: { label: string; url: string }) {
   const handleCopy = async () => {
     if (await copyToClipboard(url)) {
       notify.success('Посилання скопійовано');
@@ -28,7 +22,7 @@ export default function TournamentShareLink({ tournamentId, status }: { tourname
   return (
     <Stack spacing={0.25} sx={{ minWidth: 0 }}>
       <Typography variant="caption" color="text.secondary">
-        {status === 'draft' ? 'Посилання на афішу і подачу заявки' : 'Посилання на сторінку турніру'}
+        {label}
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
         <LinkIcon fontSize="small" color="action" />
@@ -43,11 +37,25 @@ export default function TournamentShareLink({ tournamentId, status }: { tourname
           {url}
         </Typography>
         <Tooltip title="Копіювати посилання">
-          <IconButton size="small" aria-label="Копіювати посилання" onClick={() => void handleCopy()}>
+          <IconButton size="small" aria-label={`Копіювати: ${label}`} onClick={() => void handleCopy()}>
             <ContentCopyIcon fontSize="small" />
           </IconButton>
         </Tooltip>
       </Box>
+    </Stack>
+  );
+}
+
+/**
+ * Два публічні посилання для шерінгу, завжди обидва: сторінка турніру (склад, розсадка, ігри)
+ * і афіша з подачею заявки. В кабінет клубу вони не ведуть.
+ */
+export default function TournamentShareLink({ tournamentId }: { tournamentId: string }) {
+  const links = tournamentLinks(tournamentId);
+  return (
+    <Stack spacing={1}>
+      <ShareLinkRow label="Сторінка турніру" url={`${window.location.origin}${links.page}`} />
+      <ShareLinkRow label="Афіша і подача заявки" url={`${window.location.origin}${links.apply}`} />
     </Stack>
   );
 }

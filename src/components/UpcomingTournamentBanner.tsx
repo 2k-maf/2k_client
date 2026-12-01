@@ -9,6 +9,9 @@ import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { Link as RouterLink } from 'react-router-dom';
 import axios from '../axios';
+import { useAuth } from '../AuthProvider';
+import { guestApplicationUrl, guestTokenHeaders, readGuestToken } from '../utils/guestApplication';
+import { announcementTarget } from '../utils/tournamentApplications';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 import { brandColors, fg, withAlpha } from '../theme/brand';
 
@@ -113,6 +116,40 @@ function DismissButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/** Чи подав поточний відвідувач заявку: гравець — за акаунтом, гість — за токеном у цьому браузері. */
+function useHasApplied(tournamentId: string | undefined): boolean {
+  const authType = useAuth().user?.authType;
+  const [applied, setApplied] = React.useState(false);
+
+  React.useEffect(() => {
+    setApplied(false);
+    if (!tournamentId) return;
+    const guestToken = authType ? null : readGuestToken(tournamentId);
+    const request =
+      authType === 'Учасник'
+        ? axios.get<{ status: string | null }>(`/tournament/${tournamentId}/my-application`)
+        : guestToken
+          ? axios.get<{ status: string | null }>(guestApplicationUrl(tournamentId), {
+              headers: guestTokenHeaders(guestToken),
+            })
+          : null;
+    if (!request) return;
+    let cancelled = false;
+    request
+      .then(({ data }) => {
+        if (!cancelled) setApplied(Boolean(data.status));
+      })
+      .catch(() => {
+        // Без відповіді плашка веде на афішу з подачею, як для нового відвідувача.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tournamentId, authType]);
+
+  return applied;
+}
+
 /**
  * Плашка під шапкою на кожній сторінці сайту.
  * Відкрита реєстрація (чернетка) важливіша за плашку переможця: її бачить кожен відвідувач.
@@ -122,6 +159,8 @@ export default function UpcomingTournamentBanner() {
   const [recentCompleted, setRecentCompleted] = React.useState<RecentCompletedBanner | null>(null);
   const [tournament, setTournament] = React.useState<UpcomingItem | null>(null);
   const [dismissedId, setDismissedId] = React.useState<string | null>(() => readDismissedBannerId());
+  const applied = useHasApplied(tournament?.id);
+  const isClub = useAuth().user?.authType === 'Клуб';
 
   const dismiss = React.useCallback((bannerId: string) => {
     writeDismissedBannerId(bannerId);
@@ -168,6 +207,7 @@ export default function UpcomingTournamentBanner() {
   }, [visible]);
 
   if (tournament && upcomingBannerId !== dismissedId) {
+    const target = announcementTarget({ tournamentId: tournament.id, applied, isClub });
     return (
       <Box role="status" aria-live="polite" data-tournament-banner sx={bannerShellSx}>
         <Stack direction="row" alignItems="center" spacing={1} sx={stackPaddingSx}>
@@ -186,17 +226,17 @@ export default function UpcomingTournamentBanner() {
               {tournament.name}
             </Box>{' '}
             <Box component="span" sx={{ fontWeight: 500, color: fg(0.72) }}>
-              — відкрито реєстрацію
+              {target.text}
             </Box>
           </Typography>
           <Link
             component={RouterLink}
-            to={`/tournaments/${tournament.id}/apply`}
+            to={target.to}
             underline="always"
             variant="body2"
             sx={linkSx}
           >
-            Податись
+            {target.linkLabel}
           </Link>
           <DismissButton onClick={() => dismiss(`upcoming:${tournament.id}`)} />
         </Stack>

@@ -12,7 +12,8 @@ import {
   isAuthSettled,
   resolveApplyView,
   tournamentHeaderUrl,
-  tournamentSharePath,
+  announcementTarget,
+  tournamentLinks,
   type ApplicationRow,
 } from './tournamentApplications';
 
@@ -199,13 +200,29 @@ describe('tournamentHeaderUrl', () => {
   });
 });
 
-describe('tournamentSharePath', () => {
-  it('анонс (draft): афіша з подачею заявки', () => {
-    expect(tournamentSharePath('a1', 'draft')).toBe('/tournaments/a1/apply');
+describe('tournamentLinks', () => {
+  it('сторінка турніру й афіша з подачею — окремі адреси', () => {
+    expect(tournamentLinks('a1')).toEqual({ page: '/tournaments/a1', apply: '/tournaments/a1/apply' });
   });
-  it('інші статуси: публічна сторінка турніру', () => {
-    expect(tournamentSharePath('a1', 'in_progress')).toBe('/tournaments/a1');
-    expect(tournamentSharePath('a1', 'completed')).toBe('/tournaments/a1');
+});
+
+describe('announcementTarget', () => {
+  it('ще не подав: афіша з подачею', () => {
+    expect(announcementTarget({ tournamentId: 'a1', applied: false, isClub: false })).toEqual({
+      to: '/tournaments/a1/apply',
+      linkLabel: 'Податись',
+      text: '— відкрито реєстрацію',
+    });
+  });
+  it('вже подав: сторінка турніру', () => {
+    expect(announcementTarget({ tournamentId: 'a1', applied: true, isClub: false })).toEqual({
+      to: '/tournaments/a1',
+      linkLabel: 'Перейти',
+      text: '— ви подали заявку',
+    });
+  });
+  it('клуб заявок не подає: сторінка турніру', () => {
+    expect(announcementTarget({ tournamentId: 'a1', applied: false, isClub: true }).to).toBe('/tournaments/a1');
   });
 });
 
