@@ -50,6 +50,7 @@ export default function BrandPage({ eyebrow, title, documentTitle, actions, subn
           ...(centered && { display: 'flex', flexDirection: 'column', justifyContent: 'center' }),
           px: { xs: 2.5, md: 6 },
           pt: { xs: 11, md: 13 },
+          'body.has-tournament-banner &': { pt: { xs: 17, md: 18 } },
           pb: 8,
           maxWidth: 1280,
           width: '100%',

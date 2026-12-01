@@ -28,23 +28,22 @@ type RecentCompletedBanner = {
 /**
  * Плашка: brand-кольори.
  *
- * До md плашка стоїть у потоці сторінки (її монтує Hero) і зсуває контент
- * униз: плаваюча плашка на телефоні закривала заголовок. Текст там займає
- * 2–3 рядки, тому радіус помірний.
+ * Плашка завжди плаває під хедером, на кожній сторінці з шапкою. Поки вона є,
+ * сторінка додає верхній відступ через клас `has-tournament-banner` на body.
  *
- * Від md плашка — пігулка, fixed по центру під хедером. Центрування через
+ * Центрування через
  * left + right + margin auto, а не через left: 50% і translateX: блок з
  * left: 50% і width: fit-content отримує лише праву половину екрана.
  */
 const bannerShellSx = {
-  position: { xs: 'static', md: 'fixed' } as const,
+  position: 'fixed' as const,
   zIndex: (t: { zIndex: { appBar: number } }) => t.zIndex.appBar + 1,
-  top: { md: 80 },
-  left: { md: 12 },
-  right: { md: 12 },
-  mx: { md: 'auto' },
-  width: { md: 'fit-content' },
-  maxWidth: { md: 720 },
+  top: { xs: 56, md: 80 },
+  left: 12,
+  right: 12,
+  mx: 'auto',
+  width: 'fit-content',
+  maxWidth: { xs: 'calc(100vw - 24px)', md: 720 },
   borderRadius: { xs: '16px', md: 999 },
   border: `1px solid ${withAlpha(brandColors.accent, 0.45)}`,
   background: `linear-gradient(125deg, ${withAlpha(brandColors.accent, 0.28)} 0%, ${brandColors.panel} 42%, ${brandColors.panelAlt} 100%)`,
@@ -115,8 +114,9 @@ function DismissButton({ onClick }: { onClick: () => void }) {
 }
 
 /**
- * Compact centered floating pill under AppAppBar on the home page.
- * Після завершення турніру (до 7 днів) показує плашку з переможцем замість «вже скоро».
+ * Плашка під шапкою на кожній сторінці сайту.
+ * Відкрита реєстрація (чернетка) важливіша за плашку переможця: її бачить кожен відвідувач.
+ * Переможець лишається, коли набору немає або плашку реєстрації закрили.
  */
 export default function UpcomingTournamentBanner() {
   const [recentCompleted, setRecentCompleted] = React.useState<RecentCompletedBanner | null>(null);
@@ -138,12 +138,7 @@ export default function UpcomingTournamentBanner() {
         }>('/public/upcoming-tournaments');
         if (cancelled) return;
         const rc = data.recentCompleted;
-        if (rc && rc.id && rc.name) {
-          setRecentCompleted(rc);
-          setTournament(null);
-          return;
-        }
-        setRecentCompleted(null);
+        setRecentCompleted(rc && rc.id && rc.name ? rc : null);
         const list = (data.items || []).filter(
           (x) => x.status !== 'in_progress' && x.status !== 'completed'
         );
@@ -162,6 +157,52 @@ export default function UpcomingTournamentBanner() {
 
   const completedBannerId = recentCompleted ? `completed:${recentCompleted.id}` : null;
   const upcomingBannerId = tournament ? `upcoming:${tournament.id}` : null;
+  const visible =
+    (tournament != null && upcomingBannerId !== dismissedId) ||
+    (recentCompleted != null && completedBannerId !== dismissedId);
+
+  React.useEffect(() => {
+    if (!visible) return;
+    document.body.classList.add('has-tournament-banner');
+    return () => document.body.classList.remove('has-tournament-banner');
+  }, [visible]);
+
+  if (tournament && upcomingBannerId !== dismissedId) {
+    return (
+      <Box role="status" aria-live="polite" data-tournament-banner sx={bannerShellSx}>
+        <Stack direction="row" alignItems="center" spacing={1} sx={stackPaddingSx}>
+          <EmojiEventsOutlinedIcon sx={{ fontSize: 18, flexShrink: 0, color: brandColors.accentHover }} />
+          <Typography
+            component="span"
+            variant="body2"
+            sx={{
+              lineHeight: 1.35,
+              minWidth: 0,
+              color: brandColors.text,
+              fontWeight: 600,
+            }}
+          >
+            <Box component="span" sx={{ fontWeight: 800 }}>
+              {tournament.name}
+            </Box>{' '}
+            <Box component="span" sx={{ fontWeight: 500, color: fg(0.72) }}>
+              — відкрито реєстрацію
+            </Box>
+          </Typography>
+          <Link
+            component={RouterLink}
+            to={`/tournaments/${tournament.id}/apply`}
+            underline="always"
+            variant="body2"
+            sx={linkSx}
+          >
+            Податись
+          </Link>
+          <DismissButton onClick={() => dismiss(`upcoming:${tournament.id}`)} />
+        </Stack>
+      </Box>
+    );
+  }
 
   if (recentCompleted && completedBannerId !== dismissedId) {
     const initial =
@@ -230,40 +271,5 @@ export default function UpcomingTournamentBanner() {
     );
   }
 
-  if (!tournament || upcomingBannerId === dismissedId) return null;
-
-  return (
-    <Box role="status" aria-live="polite" data-tournament-banner sx={bannerShellSx}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={stackPaddingSx}>
-        <EmojiEventsOutlinedIcon sx={{ fontSize: 18, flexShrink: 0, color: brandColors.accentHover }} />
-        <Typography
-          component="span"
-          variant="body2"
-          sx={{
-            lineHeight: 1.35,
-            minWidth: 0,
-            color: brandColors.text,
-            fontWeight: 600,
-          }}
-        >
-          <Box component="span" sx={{ fontWeight: 800 }}>
-            {tournament.name}
-          </Box>{' '}
-          <Box component="span" sx={{ fontWeight: 500, color: fg(0.72) }}>
-            — вже скоро!
-          </Box>
-        </Typography>
-        <Link
-          component={RouterLink}
-          to={`/tournaments/${tournament.id}`}
-          underline="always"
-          variant="body2"
-          sx={linkSx}
-        >
-          Перейти
-        </Link>
-        <DismissButton onClick={() => dismiss(`upcoming:${tournament.id}`)} />
-      </Stack>
-    </Box>
-  );
+  return null;
 }

@@ -16,6 +16,7 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import StarIcon from '@mui/icons-material/Star';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import RemoteAvatar from './brand/RemoteAvatar';
+import UpcomingTournamentBanner from './UpcomingTournamentBanner';
 import ColorModeToggle from '../theme/ColorModeToggle';
 import ObsMuteButton, { compactHeaderQuery } from '../stream/ObsMuteButton';
 import Sitemark from './SitemarkIcon';
@@ -241,6 +242,7 @@ export default function AppAppBar() {
   };
 
   return (
+    <>
     <AppBar
       position="fixed"
       enableColorOnDark
@@ -609,5 +611,7 @@ export default function AppAppBar() {
         </StyledToolbar>
       </Container>
     </AppBar>
+    <UpcomingTournamentBanner />
+    </>
   );
 }
