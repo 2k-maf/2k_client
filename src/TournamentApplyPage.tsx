@@ -2,7 +2,6 @@ import * as React from 'react';
 import CssBaseline from '@mui/material/CssBaseline';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -281,6 +280,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
               to="/login"
               state={{ from: location.pathname + location.search }}
               variant="contained"
+              size="large"
             >
               Увійти і податись
             </Button>
@@ -361,19 +361,14 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
         );
       case 'form':
         return (
-          <Stack spacing={2}>
-            <Paper variant="outlined" sx={{ p: 2 }}>
-              <Stack spacing={0.5}>
-                <Typography variant="h6" fontWeight={700}>
-                  {tournament.name}
-                </Typography>
-                <Typography variant="body2">Дата: {formatDateUkVancouver(tournament.scheduledDate)}</Typography>
-                <Typography variant="body2">Клуб: {tournament.clubName}</Typography>
-              </Stack>
-            </Paper>
-            <Button variant="contained" disabled={busy} onClick={() => void apply()} sx={{ alignSelf: 'flex-start' }}>
+          <Stack spacing={1} alignItems="flex-start">
+            <Button variant="contained" size="large" disabled={busy} onClick={() => void apply()}>
               Податись на участь
             </Button>
+            <Typography variant="body2" color="text.secondary">
+              {formatDateUkVancouver(tournament.scheduledDate)}
+              {tournament.clubName ? ` · ${tournament.clubName}` : ''}
+            </Typography>
           </Stack>
         );
       case 'submitted':
@@ -406,6 +401,7 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
         <Stack spacing={2}>
           {tournament ? (
             <TournamentAnnouncement posterUrl={tournament.posterUrl} description={tournament.publicDescription}>
+              {renderBody()}
               {id ? (
                 <>
                   <TournamentParticipantsPreview tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
@@ -413,8 +409,9 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
                 </>
               ) : null}
             </TournamentAnnouncement>
-          ) : null}
-          {renderBody()}
+          ) : (
+            renderBody()
+          )}
         </Stack>
       </BrandPage>
     </AppTheme>
