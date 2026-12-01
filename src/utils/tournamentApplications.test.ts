@@ -11,6 +11,7 @@ import {
   isAuthSettled,
   resolveApplyView,
   tournamentHeaderUrl,
+  tournamentSharePath,
   type ApplicationRow,
 } from './tournamentApplications';
 
@@ -194,6 +195,16 @@ describe('tournamentHeaderUrl', () => {
   });
   it('гість або гравець: apply-info', () => {
     expect(tournamentHeaderUrl('a1', false)).toBe('/public/tournament/a1/apply-info');
+  });
+});
+
+describe('tournamentSharePath', () => {
+  it('анонс (draft): афіша з подачею заявки', () => {
+    expect(tournamentSharePath('a1', 'draft')).toBe('/tournaments/a1/apply');
+  });
+  it('інші статуси: публічна сторінка турніру', () => {
+    expect(tournamentSharePath('a1', 'in_progress')).toBe('/tournaments/a1');
+    expect(tournamentSharePath('a1', 'completed')).toBe('/tournaments/a1');
   });
 });
 

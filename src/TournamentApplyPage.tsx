@@ -11,6 +11,8 @@ import BrandPage from './components/brand/BrandPage';
 import AvatarUploadButton from './components/AvatarUploadButton';
 import GuestApplyForm, { type GuestApplyInput } from './components/GuestApplyForm';
 import TournamentAnnouncement from './components/TournamentAnnouncement';
+import TournamentParticipantsPreview from './components/TournamentParticipantsPreview';
+import TournamentShareLink from './components/TournamentShareLink';
 import axios from './axios';
 import { useAuth } from './AuthProvider';
 import { notify } from './components/feedback/feedback';
@@ -375,7 +377,14 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
       <BrandPage eyebrow="Заявки на участь" title={tournament?.name ?? 'Податись на участь'}>
         <Stack spacing={2}>
           {tournament ? (
-            <TournamentAnnouncement posterUrl={tournament.posterUrl} description={tournament.publicDescription} />
+            <TournamentAnnouncement posterUrl={tournament.posterUrl} description={tournament.publicDescription}>
+              {id ? (
+                <>
+                  <TournamentParticipantsPreview tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
+                  <TournamentShareLink tournamentId={id} status={tournament.status} />
+                </>
+              ) : null}
+            </TournamentAnnouncement>
           ) : null}
           {renderBody()}
         </Stack>

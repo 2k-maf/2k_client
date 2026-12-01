@@ -25,6 +25,7 @@ import { downloadSeatingAsPng } from '../utils/seatingPngExport';
 import { DEFAULT_TOURNAMENT_YOUTUBE_URL } from '../constants/youtube';
 import { confirmAction, notify } from '../components/feedback/feedback';
 import TournamentPosterField from '../components/TournamentPosterField';
+import TournamentShareLink from '../components/TournamentShareLink';
 import { mergeParticipantUsers } from '../utils/participantUsers';
 
 /** Число в моно-шрифті — колонки рейтингу мають вирівнюватись по розряду. */
@@ -379,6 +380,11 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                 Зіграно: {tournament?.gamesSaved ?? 0}
                 {tournament?.winnerNickname ? ` · Переможець: ${tournament.winnerNickname}` : ''}
               </Typography>
+              {id && tournament?.status ? (
+                <Box sx={{ mb: 2 }}>
+                  <TournamentShareLink tournamentId={id} status={tournament.status} />
+                </Box>
+              ) : null}
 
               {isParticipantViewer ? (
                 <>
@@ -432,7 +438,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                       fullWidth
                       multiline
                       minRows={3}
-                      helperText={id ? `Публічна сторінка: /tournaments/${id}` : 'Публічна сторінка турніру'}
+                      helperText="Показується на публічній афіші поруч із постером"
                       InputLabelProps={{ shrink: Boolean(publicDescription) }}
                     />
                     {isClubOwner && (

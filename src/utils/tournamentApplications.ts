@@ -95,6 +95,14 @@ export function tournamentHeaderUrl(id: string, isClubUser: boolean): string {
   return isClubUser ? `/tournament/${id}` : applyInfoUrl(id);
 }
 
+/**
+ * Публічна сторінка, якою діляться: для анонсу (чернетки) це афіша з подачею заявки,
+ * далі — сторінка турніру. Не веде в кабінет клубу.
+ */
+export function tournamentSharePath(id: string, status: string): string {
+  return status === 'draft' ? `/tournaments/${id}/apply` : `/tournaments/${id}`;
+}
+
 /** Лічильник запитів: лише останній запуск має право записувати стан. */
 export function createLatestGuard() {
   let current = 0;

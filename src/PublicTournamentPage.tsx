@@ -654,7 +654,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                     </>
                   )}
                 </Stack>
-                {id ? <TournamentShareLink tournamentId={id} /> : null}
+                {id ? <TournamentShareLink tournamentId={id} status={data.status} /> : null}
               </Stack>
 
               {data.publicDescription?.trim() ? (
