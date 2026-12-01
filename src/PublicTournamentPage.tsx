@@ -41,7 +41,6 @@ import LeaderboardOutlinedIcon from '@mui/icons-material/LeaderboardOutlined';
 import VolunteerActivismOutlinedIcon from '@mui/icons-material/VolunteerActivismOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
-import { brandColors, withAlpha } from './theme/brand';
 import { downloadSeatingAsPng } from './utils/seatingPngExport';
 import { resolveTournamentYoutubeHref } from './constants/youtube';
 import { notify } from './components/feedback/feedback';
@@ -747,16 +746,6 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                       label={showTabLabels ? TAB_DEFS[key].label : undefined}
                       iconPosition={showTabLabels ? 'start' : 'top'}
                       aria-label={TAB_DEFS[key].label}
-                      sx={
-                        key === 'apply' || key === 'applications'
-                          ? {
-                              color: brandColors.accent,
-                              bgcolor: withAlpha(brandColors.accent, 0.12),
-                              borderRadius: 1,
-                              '&.Mui-selected': { color: brandColors.accent },
-                            }
-                          : undefined
-                      }
                     />
                   ))}
                 </Tabs>
