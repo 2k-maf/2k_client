@@ -30,6 +30,7 @@ import { formatDateUkVancouver } from './utils/vancouverDate';
 import RemoteAvatar from './components/brand/RemoteAvatar';
 import TournamentSeatingTiles from './components/TournamentSeatingTiles';
 import TournamentCheerTab from './components/TournamentCheerTab';
+import TournamentShareLink from './components/TournamentShareLink';
 import { useAuth } from './AuthProvider';
 import DownloadIcon from '@mui/icons-material/Download';
 import YouTubeIcon from '@mui/icons-material/YouTube';
@@ -653,6 +654,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                     </>
                   )}
                 </Stack>
+                {id ? <TournamentShareLink tournamentId={id} /> : null}
               </Stack>
 
               {data.publicDescription?.trim() ? (

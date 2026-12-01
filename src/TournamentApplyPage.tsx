@@ -15,6 +15,7 @@ import axios from './axios';
 import { useAuth } from './AuthProvider';
 import { notify } from './components/feedback/feedback';
 import { formatDateUkVancouver } from './utils/vancouverDate';
+import { copyToClipboard } from './utils/clipboard';
 import {
   adoptGuestToken,
   clearGuestToken,
@@ -229,10 +230,9 @@ export default function TournamentApplyPage(props: { disableCustomTheme?: boolea
   };
 
   const copyGuestLink = async (link: string) => {
-    try {
-      await navigator.clipboard.writeText(link);
+    if (await copyToClipboard(link)) {
       notify.success('Посилання скопійовано');
-    } catch {
+    } else {
       notify.error('Не вдалося скопіювати посилання');
     }
   };
