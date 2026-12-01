@@ -102,6 +102,12 @@ export function tournamentHeaderUrl(id: string, isClubUser: boolean): string {
   return isClubUser ? `/tournament/${id}` : applyInfoUrl(id);
 }
 
+/** Id турніру з адреси `/tournaments/:id…` або `null` на будь-якій іншій сторінці. */
+export function tournamentIdFromPath(pathname: string): string | null {
+  const match = /^\/tournaments\/([^/?#]+)/.exec(pathname);
+  return match ? match[1] : null;
+}
+
 /** Публічні адреси турніру: сторінка (склад, розсадка, ігри) і вкладка подачі заявки на ній. */
 export function tournamentLinks(id: string): { page: string; apply: string } {
   const page = `/tournaments/${id}`;

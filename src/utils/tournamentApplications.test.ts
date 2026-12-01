@@ -13,6 +13,7 @@ import {
   resolveApplyView,
   tournamentHeaderUrl,
   announcementTarget,
+  tournamentIdFromPath,
   tournamentLinks,
   type ApplicationRow,
 } from './tournamentApplications';
@@ -197,6 +198,18 @@ describe('tournamentHeaderUrl', () => {
   });
   it('гість або гравець: apply-info', () => {
     expect(tournamentHeaderUrl('a1', false)).toBe('/public/tournament/a1/apply-info');
+  });
+});
+
+describe('tournamentIdFromPath', () => {
+  it('сторінка турніру й її вкладки: id', () => {
+    expect(tournamentIdFromPath('/tournaments/t1')).toBe('t1');
+    expect(tournamentIdFromPath('/tournaments/t1/applications')).toBe('t1');
+  });
+  it('інші сторінки: null', () => {
+    expect(tournamentIdFromPath('/')).toBeNull();
+    expect(tournamentIdFromPath('/tournaments')).toBeNull();
+    expect(tournamentIdFromPath('/profile/tournaments/t1')).toBeNull();
   });
 });
 

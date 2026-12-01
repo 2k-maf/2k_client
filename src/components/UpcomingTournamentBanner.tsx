@@ -7,11 +7,11 @@ import Avatar from '@mui/material/Avatar';
 import IconButton from '@mui/material/IconButton';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import axios from '../axios';
 import { useAuth } from '../AuthProvider';
 import { guestApplicationUrl, guestTokenHeaders, readGuestToken } from '../utils/guestApplication';
-import { announcementTarget } from '../utils/tournamentApplications';
+import { announcementTarget, tournamentIdFromPath } from '../utils/tournamentApplications';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 import { brandColors, fg, withAlpha } from '../theme/brand';
 
@@ -161,6 +161,7 @@ export default function UpcomingTournamentBanner() {
   const [dismissedId, setDismissedId] = React.useState<string | null>(() => readDismissedBannerId());
   const applied = useHasApplied(tournament?.id);
   const isClub = useAuth().user?.authType === 'Клуб';
+  const currentTournamentId = tournamentIdFromPath(useLocation().pathname);
 
   const dismiss = React.useCallback((bannerId: string) => {
     writeDismissedBannerId(bannerId);
@@ -196,9 +197,12 @@ export default function UpcomingTournamentBanner() {
 
   const completedBannerId = recentCompleted ? `completed:${recentCompleted.id}` : null;
   const upcomingBannerId = tournament ? `upcoming:${tournament.id}` : null;
-  const visible =
-    (tournament != null && upcomingBannerId !== dismissedId) ||
-    (recentCompleted != null && completedBannerId !== dismissedId);
+  // На сторінці самого турніру плашка про нього не потрібна: там уже все видно.
+  const showUpcoming =
+    tournament != null && upcomingBannerId !== dismissedId && tournament.id !== currentTournamentId;
+  const showCompleted =
+    recentCompleted != null && completedBannerId !== dismissedId && recentCompleted.id !== currentTournamentId;
+  const visible = showUpcoming || showCompleted;
 
   React.useEffect(() => {
     if (!visible) return;
@@ -206,7 +210,7 @@ export default function UpcomingTournamentBanner() {
     return () => document.body.classList.remove('has-tournament-banner');
   }, [visible]);
 
-  if (tournament && upcomingBannerId !== dismissedId) {
+  if (tournament && showUpcoming) {
     const target = announcementTarget({ tournamentId: tournament.id, applied, isClub });
     return (
       <Box role="status" aria-live="polite" data-tournament-banner sx={bannerShellSx}>
@@ -244,7 +248,7 @@ export default function UpcomingTournamentBanner() {
     );
   }
 
-  if (recentCompleted && completedBannerId !== dismissedId) {
+  if (recentCompleted && showCompleted) {
     const initial =
       recentCompleted.winnerNickname.trim().charAt(0).toUpperCase() || '?';
     const avatarSrc = resolveMediaUrl(recentCompleted.winnerAvatarUrl ?? null);
