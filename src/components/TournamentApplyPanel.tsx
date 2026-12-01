@@ -7,12 +7,12 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import FormatListBulletedOutlinedIcon from '@mui/icons-material/FormatListBulletedOutlined';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import AvatarUploadButton from './AvatarUploadButton';
 import GuestApplyForm, { type GuestApplyInput } from './GuestApplyForm';
+import TournamentApplicationsSummary from './TournamentApplicationsSummary';
 import axios from '../axios';
 import { useAuth } from '../AuthProvider';
 import { notify } from './feedback/feedback';
@@ -277,16 +277,6 @@ export default function TournamentApplyPanel({
           <GroupsOutlinedIcon fontSize="small" />
         </IconButton>
       </Tooltip>
-      <Tooltip title="Список заявок">
-        <IconButton
-          size="small"
-          aria-label="Список заявок"
-          component={RouterLink}
-          to={`/tournaments/${id}/applications`}
-        >
-          <FormatListBulletedOutlinedIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
     </Stack>
   );
 
@@ -392,5 +382,10 @@ export default function TournamentApplyPanel({
     }
   };
 
-  return renderBody();
+  return (
+    <Stack spacing={2}>
+      {renderBody()}
+      <TournamentApplicationsSummary tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
+    </Stack>
+  );
 }
