@@ -370,7 +370,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                   </Button>
                 )}
                 {isClubOwner && (
-                  <Button component={Link} to={`/tournaments/${id}/applications`} variant="outlined" size="small">
+                  <Button component={Link} to={`/tournaments/${id}?tab=applications`} variant="outlined" size="small">
                     Заявки
                   </Button>
                 )}

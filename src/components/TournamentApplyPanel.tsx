@@ -7,7 +7,6 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import AvatarUploadButton from './AvatarUploadButton';
@@ -41,8 +40,6 @@ type TournamentApplyPanelProps = {
   tournamentId: string;
   /** Статус турніру зі сторінки: подача можлива лише в чернетці. */
   tournamentStatus: string;
-  /** Перехід на вкладку зі складом і розсадкою для тих, хто вже подав заявку. */
-  onOpenParticipants: () => void;
   /** Статус власної заявки змінився (подали, відкликали, завантажили): сторінка вирішує, чи лишати вкладку. */
   onStatusChange: (status: ApplicationStatus | null) => void;
 };
@@ -54,7 +51,6 @@ type TournamentApplyPanelProps = {
 export default function TournamentApplyPanel({
   tournamentId: id,
   tournamentStatus,
-  onOpenParticipants,
   onStatusChange,
 }: TournamentApplyPanelProps) {
   const location = useLocation();
@@ -252,7 +248,7 @@ export default function TournamentApplyPanel({
     }
   };
 
-  /** Статус заявки одним рядком і три дії іконками: великі кнопки зливались із текстом. */
+  /** Статус заявки одним рядком. Відкликання — іконкою, склад відкривається своєю вкладкою. */
   const submittedRow = (status: ApplicationStatus | null, onWithdraw: (() => void) | null) => (
     <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
       <Typography variant="body2">Заявку подано</Typography>
@@ -272,11 +268,6 @@ export default function TournamentApplyPanel({
           </span>
         </Tooltip>
       ) : null}
-      <Tooltip title="Склад і розсадка">
-        <IconButton size="small" aria-label="Склад і розсадка" onClick={onOpenParticipants}>
-          <GroupsOutlinedIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
     </Stack>
   );
 
@@ -347,19 +338,7 @@ export default function TournamentApplyPanel({
         );
       }
       case 'club':
-        return (
-          <Stack spacing={2}>
-            <Typography>Заявки подають гравці. Клуб схвалює заявки у своєму кабінеті.</Typography>
-            <Button
-              component={RouterLink}
-              to={`/tournaments/${id}/applications`}
-              variant="outlined"
-              sx={{ alignSelf: 'flex-start' }}
-            >
-              Заявки турніру
-            </Button>
-          </Stack>
-        );
+        return <Typography>Заявки подають гравці. Клуб керує ними на вкладці «Заявки».</Typography>;
       case 'closed':
         return (
           <Typography>Набір закрито.</Typography>

@@ -20,7 +20,7 @@ import Tab from '@mui/material/Tab';
 import { alpha } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import AppTheme from './theme/AppTheme';
 import BrandPage from './components/brand/BrandPage';
@@ -31,6 +31,7 @@ import TournamentSeatingTiles from './components/TournamentSeatingTiles';
 import TournamentCheerTab from './components/TournamentCheerTab';
 import TournamentAnnouncement from './components/TournamentAnnouncement';
 import TournamentApplyPanel from './components/TournamentApplyPanel';
+import TournamentApplicationsPanel from './components/TournamentApplicationsPanel';
 import { useAuth } from './AuthProvider';
 import DownloadIcon from '@mui/icons-material/Download';
 import YouTubeIcon from '@mui/icons-material/YouTube';
@@ -39,6 +40,8 @@ import EventSeatOutlinedIcon from '@mui/icons-material/EventSeatOutlined';
 import LeaderboardOutlinedIcon from '@mui/icons-material/LeaderboardOutlined';
 import VolunteerActivismOutlinedIcon from '@mui/icons-material/VolunteerActivismOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
+import { brandColors, withAlpha } from './theme/brand';
 import { downloadSeatingAsPng } from './utils/seatingPngExport';
 import { resolveTournamentYoutubeHref } from './constants/youtube';
 import { notify } from './components/feedback/feedback';
@@ -433,6 +436,7 @@ const TAB_DEFS: Record<TournamentTabKey, { label: string; icon: React.ReactEleme
   results: { label: 'Результати', icon: <LeaderboardOutlinedIcon /> },
   cheer: { label: 'Підтримати учасника', icon: <VolunteerActivismOutlinedIcon /> },
   apply: { label: 'Заявка', icon: <HowToRegOutlinedIcon /> },
+  applications: { label: 'Заявки', icon: <AssignmentOutlinedIcon /> },
 };
 
 export default function PublicTournamentPage(props: { disableCustomTheme?: boolean }) {
@@ -446,9 +450,11 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
   const tabParam = searchParams.get('tab');
   const isClub = user?.authType === 'Клуб';
   const { status: applicationStatus, setStatus: setApplicationStatus } = useMyApplicationStatus(id);
+  const isOwner =
+    user?.authType === 'Клуб' && data?.clubId != null && user._id != null && String(user._id) === String(data.clubId);
   const viewer = React.useMemo(
-    () => ({ tournamentStatus: data?.status ?? '', applicationStatus, isClub }),
-    [data?.status, applicationStatus, isClub],
+    () => ({ tournamentStatus: data?.status ?? '', applicationStatus, isClub, isOwner }),
+    [data?.status, applicationStatus, isClub, isOwner],
   );
   const applyHidden = data ? applyTabHiddenReason(viewer) : null;
   const availableTabs = React.useMemo(() => availableTournamentTabs(viewer), [viewer]);
@@ -617,11 +623,6 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                   <Typography variant="caption" color="text.secondary">
                     Ігор: {data.numGames}
                   </Typography>
-                  {data.status === 'draft' && id && isClub && (
-                    <Button component={RouterLink} to={`/tournaments/${id}/applications`} variant="outlined" size="small">
-                      Заявки
-                    </Button>
-                  )}
                 </Stack>
                   {data.clubName?.trim() ? (
                     <Stack
@@ -746,6 +747,16 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                       label={showTabLabels ? TAB_DEFS[key].label : undefined}
                       iconPosition={showTabLabels ? 'start' : 'top'}
                       aria-label={TAB_DEFS[key].label}
+                      sx={
+                        key === 'apply' || key === 'applications'
+                          ? {
+                              color: brandColors.accent,
+                              bgcolor: withAlpha(brandColors.accent, 0.12),
+                              borderRadius: 1,
+                              '&.Mui-selected': { color: brandColors.accent },
+                            }
+                          : undefined
+                      }
                     />
                   ))}
                 </Tabs>
@@ -918,12 +929,17 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                     />
                   ) : null}
 
+                  {contentTab === 'applications' && id ? (
+                    <Box sx={{ pt: 1 }}>
+                      <TournamentApplicationsPanel tournamentId={id} />
+                    </Box>
+                  ) : null}
+
                   {contentTab === 'apply' && id ? (
                     <Box sx={{ pt: 1 }}>
                       <TournamentApplyPanel
                         tournamentId={id}
                         tournamentStatus={data.status}
-                        onOpenParticipants={() => selectTab('participants')}
                         onStatusChange={setApplicationStatus}
                       />
                     </Box>

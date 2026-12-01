@@ -23,7 +23,6 @@ import ScoringRules from "./ScoringRules";
 import Rules from "./Rules";
 import ResetPassword from "./ResetPassword";
 import PublicTournamentPage from "./PublicTournamentPage";
-import TournamentApplicationsPage from "./TournamentApplicationsPage";
 import { tournamentLinks } from "./utils/tournamentApplications";
 import StreamOverlay from "./stream/StreamOverlay";
 import NotFound from "./NotFound";
@@ -44,6 +43,12 @@ function DashboardRatingGameEdit() {
  * Старе посилання `/tournaments/:id/apply` (його вже роздали) веде на вкладку подачі заявки.
  * Фрагмент `#g=` зберігаємо: це приватне посилання гостя на власну заявку.
  */
+/** Старе посилання на окремий список заявок веде на вкладку тієї самої сторінки турніру. */
+function TournamentApplicationsRedirect() {
+  const { id } = useParams<{ id: string }>();
+  return <Navigate replace to={{ pathname: `/tournaments/${id ?? ''}`, search: '?tab=applications' }} />;
+}
+
 function TournamentApplyRedirect() {
   const { id } = useParams<{ id: string }>();
   const { hash } = useLocation();
@@ -67,7 +72,7 @@ const App = () => {
           <Route path="rules" element={<Rules />} />
           <Route path="clubs" element={<ClubsList />} />
           <Route path="tournaments/:id" element={<PublicTournamentPage />} />
-          <Route path="tournaments/:id/applications" element={<TournamentApplicationsPage />} />
+          <Route path="tournaments/:id/applications" element={<TournamentApplicationsRedirect />} />
           <Route path="tournaments/:id/apply" element={<TournamentApplyRedirect />} />
           <Route path="overlay" element={<StreamOverlay />} />
           <Route path="new-game" element={<NewGame />} />

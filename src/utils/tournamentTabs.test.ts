@@ -6,7 +6,12 @@ import {
   tournamentTabSearch,
 } from './tournamentTabs';
 
-const viewer = { tournamentStatus: 'draft', applicationStatus: null as string | null, isClub: false };
+const viewer = {
+  tournamentStatus: 'draft',
+  applicationStatus: null as string | null,
+  isClub: false,
+  isOwner: false,
+};
 
 describe('applyTabHiddenReason', () => {
   it('набір відкритий, заявки немає: вкладка потрібна', () => {
@@ -43,6 +48,15 @@ describe('availableTournamentTabs', () => {
       'seating',
       'results',
       'cheer',
+    ]);
+  });
+  it('власник: вкладка керування заявками на тій самій сторінці', () => {
+    expect(availableTournamentTabs({ ...viewer, isClub: true, isOwner: true })).toEqual([
+      'participants',
+      'seating',
+      'results',
+      'cheer',
+      'applications',
     ]);
   });
 });
