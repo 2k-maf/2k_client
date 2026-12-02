@@ -305,7 +305,6 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
   const [seatDrag, setSeatDrag] = React.useState<SeatDrag | null>(null);
   const [bonusAnchorEl, setBonusAnchorEl] = React.useState<HTMLElement | null>(null);
   const [bonusPlayerN, setBonusPlayerN] = React.useState<number>(0);
-  const [killedShowInfo, setKilledShowInfo] = React.useState(false);
   const [legendAnchorEl, setLegendAnchorEl] = React.useState<HTMLElement | null>(null);
 
   /** Збережену гру можна правити й після вибору переможця. */
@@ -405,7 +404,6 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
     setHideRoles(false);
     setBonusAnchorEl(null);
     setBonusPlayerN(0);
-    setKilledShowInfo(false);
     localStorage.removeItem(STORAGE_KEY);
     if (tournamentStorageKey) localStorage.removeItem(tournamentStorageKey);
   };
@@ -1142,8 +1140,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
           {
             [{n: 0}, ...Object.values(players)].map(({n}: any) => (
               <React.Fragment key={n}>
-                {
-                  (players[n]?.killed !== 1 || (n !== 0 && killedShowInfo)) && <>
+                <>
                         <Grid {...(n !== 0 && cellButton(`Виставити гравця ${n} на голосування`, () => promoteVote(n)))}
                               data-seat-anchor={n ? '1' : undefined}
                               sx={{cursor: n !== 0 ? 'pointer' : 'default', p: '.2rem', ...seatTone(n)}}
@@ -1193,10 +1190,9 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
                           {...cellButton(n === 0 ? (hideRoles ? 'Показати ролі' : 'Сховати ролі') : `Змінити роль гравця ${n}`, () => addRole(n))}>
                           {n === 0 ? 'Р' : hideRoles ? '?' : `${RolesPoolMap[Number(players[n].role)] ?? ''} `}
                         </Grid>
-                    </>
-                }
+                </>
                 {
-                  n !== 0 && players[n]?.killed === 1 && !killedShowInfo &&
+                  n !== 0 && players[n]?.killed === 1 &&
                     <Grid container columns={12} sx={{p: '.3rem', backgroundColor: fg(0.12)}} size={{xs: 10.75, sm: 11.5, lg: 11.5}}>
                       {
                         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
@@ -1300,17 +1296,6 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
           </Box>
         )}
         </Box>
-
-        {Object.values(players).some((p: any) => p.killed === 1) && (
-          <Button
-            onClick={() => setKilledShowInfo(!killedShowInfo)}
-            variant="text"
-            size="small"
-            sx={{ mt: 0.5, textTransform: 'none', fontSize: '0.75rem' }}
-          >
-            {killedShowInfo ? 'ОП5' : 'Роль / Нік / Фоли'}
-          </Button>
-        )}
 
         <Popover
           open={Boolean(bonusAnchorEl)}
