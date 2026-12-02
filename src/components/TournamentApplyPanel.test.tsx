@@ -166,12 +166,12 @@ describe('кнопка «Прийняти участь»', () => {
   });
 });
 
-describe('після «Увійти і податись»', () => {
+describe('після «Увійти і прийняти участь»', () => {
   it('гість при кліку запам\'ятовує намір', async () => {
     state.user = null;
     await mount();
 
-    await click(buttonByText('Увійти і податись'));
+    await click(buttonByText('Увійти і прийняти участь'));
 
     expect(consumeApplyIntent('t1')).toBe(true);
   });

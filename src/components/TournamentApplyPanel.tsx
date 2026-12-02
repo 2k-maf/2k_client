@@ -201,7 +201,7 @@ export default function TournamentApplyPanel({
     return true;
   };
 
-  // Гравець натиснув «Увійти і податись» і повернувся залогіненим: подаємо заявку сами
+  // Гравець натиснув «Увійти і прийняти участь» і повернувся залогіненим: подаємо заявку сами
   // або спершу відкриваємо діалог аватарки. Коли подати вже не можна, намір просто скидаємо.
   const startApplyRef = React.useRef(startApply);
   startApplyRef.current = startApply;
@@ -325,7 +325,7 @@ export default function TournamentApplyPanel({
               variant="contained"
               size="large"
             >
-              Увійти і податись
+              Увійти і прийняти участь
             </Button>
             <Typography variant="caption" color="text.secondary">
               Я не учасник клубу —{' '}
