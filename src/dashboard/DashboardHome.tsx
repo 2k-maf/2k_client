@@ -147,7 +147,7 @@ export default function DashboardHome(props: { disableCustomTheme?: boolean }) {
             hint={
               isClub
                 ? 'Зображення відображатиметься в інтерфейсі та на сторінках турнірів.'
-                : 'JPG або PNG, до 2 МБ.'
+                : 'JPEG або PNG, до 10 МБ. Кадр обираєте в діалозі.'
             }
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
