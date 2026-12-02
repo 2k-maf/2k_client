@@ -13,6 +13,13 @@ import { useAuth } from '../AuthProvider';
 import { useMyApplicationStatus } from '../hooks/useMyApplicationStatus';
 import { announcementTarget, tournamentIdFromPath } from '../utils/tournamentApplications';
 import { resolveMediaUrl } from '../utils/mediaUrl';
+import {
+  addDismissed,
+  completedBannerId,
+  dismissalsKeyFor,
+  readDismissed,
+  upcomingBannerId,
+} from '../utils/bannerDismissals';
 import { brandColors, fg, withAlpha } from '../theme/brand';
 
 type UpcomingItem = {
@@ -76,25 +83,6 @@ const linkSx = {
   },
 };
 
-const DISMISSED_KEY = 'dismissedTournamentBanner';
-
-/** Читає id закритої плашки. Приватний режим браузера може заборонити localStorage. */
-function readDismissedBannerId(): string | null {
-  try {
-    return localStorage.getItem(DISMISSED_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeDismissedBannerId(id: string) {
-  try {
-    localStorage.setItem(DISMISSED_KEY, id);
-  } catch {
-    /* storage is unavailable: the banner comes back on the next load */
-  }
-}
-
 function DismissButton({ onClick }: { onClick: () => void }) {
   return (
     <IconButton
@@ -124,15 +112,21 @@ function DismissButton({ onClick }: { onClick: () => void }) {
 export default function UpcomingTournamentBanner() {
   const [recentCompleted, setRecentCompleted] = React.useState<RecentCompletedBanner | null>(null);
   const [tournament, setTournament] = React.useState<UpcomingItem | null>(null);
-  const [dismissedId, setDismissedId] = React.useState<string | null>(() => readDismissedBannerId());
+  const { user } = useAuth();
+  const dismissalsKey = dismissalsKeyFor(user?._id);
+  // Закриття зберігаються за користувачем: після входу чи виходу список береться з його ключа.
+  const [dismissal, setDismissal] = React.useState(() => ({
+    key: dismissalsKey,
+    ids: readDismissed(dismissalsKey),
+  }));
+  const dismissedIds = dismissal.key === dismissalsKey ? dismissal.ids : readDismissed(dismissalsKey);
   const applied = useMyApplicationStatus(tournament?.id).status != null;
-  const isClub = useAuth().user?.authType === 'Клуб';
+  const isClub = user?.authType === 'Клуб';
   const currentTournamentId = tournamentIdFromPath(useLocation().pathname);
 
   const dismiss = React.useCallback((bannerId: string) => {
-    writeDismissedBannerId(bannerId);
-    setDismissedId(bannerId);
-  }, []);
+    setDismissal({ key: dismissalsKey, ids: addDismissed(dismissalsKey, bannerId) });
+  }, [dismissalsKey]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -161,13 +155,15 @@ export default function UpcomingTournamentBanner() {
     };
   }, []);
 
-  const completedBannerId = recentCompleted ? `completed:${recentCompleted.id}` : null;
-  const upcomingBannerId = tournament ? `upcoming:${tournament.id}` : null;
   // На сторінці самого турніру плашка про нього не потрібна: там уже все видно.
   const showUpcoming =
-    tournament != null && upcomingBannerId !== dismissedId && tournament.id !== currentTournamentId;
+    tournament != null &&
+    !dismissedIds.includes(upcomingBannerId(tournament.id)) &&
+    tournament.id !== currentTournamentId;
   const showCompleted =
-    recentCompleted != null && completedBannerId !== dismissedId && recentCompleted.id !== currentTournamentId;
+    recentCompleted != null &&
+    !dismissedIds.includes(completedBannerId(recentCompleted.id)) &&
+    recentCompleted.id !== currentTournamentId;
   const visible = showUpcoming || showCompleted;
 
   React.useEffect(() => {
@@ -208,7 +204,7 @@ export default function UpcomingTournamentBanner() {
           >
             {target.linkLabel}
           </Link>
-          <DismissButton onClick={() => dismiss(`upcoming:${tournament.id}`)} />
+          <DismissButton onClick={() => dismiss(upcomingBannerId(tournament.id))} />
         </Stack>
       </Box>
     );
@@ -275,7 +271,7 @@ export default function UpcomingTournamentBanner() {
           >
             Перейти
           </Link>
-          <DismissButton onClick={() => dismiss(`completed:${recentCompleted.id}`)} />
+          <DismissButton onClick={() => dismiss(completedBannerId(recentCompleted.id))} />
         </Stack>
       </Box>
     );
