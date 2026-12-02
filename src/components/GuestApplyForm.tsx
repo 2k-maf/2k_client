@@ -9,9 +9,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import { GUEST_FORM_LIMITS, validateGuestForm } from '../utils/guestApplication';
-import { formatMaxMb, IMAGE_ACCEPT, imageRejectedMessage, MAX_AVATAR_BYTES, readImageFile } from '../utils/imageFile';
-import { notify } from './feedback/feedback';
-import VisuallyHiddenInput from './VisuallyHiddenInput';
+import { formatMaxMb, MAX_AVATAR_SOURCE_BYTES } from '../utils/imageFile';
+import AvatarCropDialog from './AvatarCropDialog';
 
 export type GuestApplyInput = { nickname: string; contact: string; image: string; website: string };
 
@@ -28,27 +27,17 @@ export default function GuestApplyForm({ busy, onSubmit, onBack }: GuestApplyFor
   const [nickname, setNickname] = React.useState('');
   const [contact, setContact] = React.useState('');
   const [image, setImage] = React.useState<string | null>(null);
+  const [avatarDialogOpen, setAvatarDialogOpen] = React.useState(false);
   const [website, setWebsite] = React.useState('');
   const [errors, setErrors] = React.useState<FormErrors>({});
 
   const clearError = (field: keyof FormErrors) => setErrors((prev) => ({ ...prev, [field]: undefined }));
 
-  const handlePickImage = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    try {
-      const result = await readImageFile(file, MAX_AVATAR_BYTES);
-      if (!result.ok) {
-        notify.error(imageRejectedMessage(result.reason, MAX_AVATAR_BYTES));
-        return;
-      }
-      setImage(result.dataUrl);
-      clearError('image');
-    } catch {
-      notify.error('Не вдалося прочитати файл');
-    }
+  /** Діалог уже обрізав фото до квадрата, тож лишається просто запам'ятати його для заявки. */
+  const saveImage = async (dataUrl: string) => {
+    setImage(dataUrl);
+    clearError('image');
+    return true;
   };
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -92,13 +81,12 @@ export default function GuestApplyForm({ busy, onSubmit, onBack }: GuestApplyFor
         <Stack spacing={1} alignItems="flex-start">
           <Stack direction="row" spacing={2} alignItems="center">
             <Avatar src={image ?? undefined} alt="Аватарка" sx={{ width: 64, height: 64 }} />
-            <Button component="label" variant="outlined" startIcon={<CloudUploadIcon />}>
+            <Button variant="outlined" startIcon={<CloudUploadIcon />} onClick={() => setAvatarDialogOpen(true)}>
               {image ? 'Змінити аватарку' : 'Обрати аватарку'}
-              <VisuallyHiddenInput type="file" accept={IMAGE_ACCEPT} onChange={handlePickImage} />
             </Button>
           </Stack>
           <FormHelperText error={Boolean(errors.image)}>
-            {errors.image ?? `JPEG або PNG, до ${formatMaxMb(MAX_AVATAR_BYTES)}`}
+            {errors.image ?? `JPEG або PNG, до ${formatMaxMb(MAX_AVATAR_SOURCE_BYTES)}`}
           </FormHelperText>
         </Stack>
         {/* Поле-пастка для ботів: поза екраном, невидиме для людей і скрінрідерів, але є в DOM. */}
@@ -122,6 +110,7 @@ export default function GuestApplyForm({ busy, onSubmit, onBack }: GuestApplyFor
           </Link>
         </Typography>
       </Stack>
+      <AvatarCropDialog open={avatarDialogOpen} onClose={() => setAvatarDialogOpen(false)} onSave={saveImage} />
     </Box>
   );
 }
