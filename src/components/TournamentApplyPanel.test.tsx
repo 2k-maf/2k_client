@@ -111,12 +111,12 @@ async function click(el: HTMLElement | null | undefined) {
 const applyCalls = () => mocked.post.mock.calls.filter(([url]) => url === '/tournament/t1/apply');
 const dialog = () => host.querySelector('[data-testid="avatar-dialog"]') as HTMLElement | null;
 
-describe('кнопка «Податись»', () => {
+describe('кнопка «Прийняти участь»', () => {
   it('з аватаркою подає заявку одразу', async () => {
     await mount();
     expect(host.textContent).not.toContain('потрібна аватарка');
 
-    await click(buttonByText('Податись'));
+    await click(buttonByText('Прийняти участь'));
 
     expect(applyCalls()).toHaveLength(1);
     expect(dialog()).toBeNull();
@@ -128,7 +128,7 @@ describe('кнопка «Податись»', () => {
     expect(host.textContent).toContain('Для заявки потрібна аватарка');
     expect(host.textContent).not.toContain('Завантажте її, і одразу зможете податись');
 
-    await click(buttonByText('Податись'));
+    await click(buttonByText('Прийняти участь'));
 
     expect(dialog()).not.toBeNull();
     expect(applyCalls()).toHaveLength(0);
@@ -137,7 +137,7 @@ describe('кнопка «Податись»', () => {
   it('збереження аватарки в діалозі одразу подає заявку', async () => {
     state.user = { _id: 'u1', authType: 'Учасник' };
     await mount();
-    await click(buttonByText('Податись'));
+    await click(buttonByText('Прийняти участь'));
 
     await click(dialog());
 
@@ -149,7 +149,7 @@ describe('кнопка «Податись»', () => {
     state.user = { _id: 'u1', authType: 'Учасник' };
     state.uploadAvatar = vi.fn().mockResolvedValue(false);
     await mount();
-    await click(buttonByText('Податись'));
+    await click(buttonByText('Прийняти участь'));
 
     await click(dialog());
 
@@ -160,7 +160,7 @@ describe('кнопка «Податись»', () => {
     mocked.post.mockRejectedValue({ response: { data: { error: 'AVATAR_REQUIRED' } } });
     await mount();
 
-    await click(buttonByText('Податись'));
+    await click(buttonByText('Прийняти участь'));
 
     expect(dialog()).not.toBeNull();
   });

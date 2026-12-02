@@ -378,11 +378,11 @@ export default function TournamentApplyPanel({
           <Stack spacing={2} alignItems="flex-start">
             {view === 'avatar' ? (
               <Typography>
-                Для заявки потрібна аватарка. Натисніть «Податись», додайте її, і заявку буде подано одразу.
+                Для заявки потрібна аватарка. Натисніть «Прийняти участь», додайте її, і заявку буде подано одразу.
               </Typography>
             ) : null}
             <Button variant="contained" size="large" disabled={busy} onClick={() => void startApply()}>
-              Податись
+              Прийняти участь
             </Button>
           </Stack>
         );
