@@ -23,6 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthProvider';
 import { usePageTitle } from './hooks/usePageTitle';
 import GoogleSignUpBlock, { GoogleSignUpData, signUpErrorMessage } from './components/GoogleSignUp';
+import { requiredLabelSx } from './components/requiredLabelSx';
 
 const Card = styled(MuiCard)(({ theme }) => ({
   display: 'flex',
@@ -232,7 +233,7 @@ export default function SignUpClub(props: { disableCustomTheme?: boolean }) {
           >
             <GoogleSignUpBlock value={google} onChange={handleGoogle} />
             <FormControl>
-              <FormLabel htmlFor="name">Назва клубу</FormLabel>
+              <FormLabel htmlFor="name" required sx={requiredLabelSx}>Назва клубу</FormLabel>
               <TextField
                 autoComplete="name"
                 name="name"
@@ -246,7 +247,7 @@ export default function SignUpClub(props: { disableCustomTheme?: boolean }) {
               />
             </FormControl>
             <FormControl>
-              <FormLabel htmlFor="nickname">Логін (буде використовуватись для авторизації)</FormLabel>
+              <FormLabel htmlFor="nickname" required sx={requiredLabelSx}>Логін (буде використовуватись для авторизації)</FormLabel>
               <TextField
                 autoComplete="nickname"
                 name="nickname"
@@ -260,7 +261,7 @@ export default function SignUpClub(props: { disableCustomTheme?: boolean }) {
               />
             </FormControl>
             <FormControl>
-              <FormLabel htmlFor="email">Електронна адреса</FormLabel>
+              <FormLabel htmlFor="email" required={!google} sx={requiredLabelSx}>Електронна адреса</FormLabel>
               {google ? (
                 <TextField
                   key="google-email"
@@ -288,7 +289,7 @@ export default function SignUpClub(props: { disableCustomTheme?: boolean }) {
               )}
             </FormControl>
             <FormControl>
-              <FormLabel htmlFor="contact">Контактні дані (у випадку надання некоректних контактних даних клуб може бути заблоковано без попередження)</FormLabel>
+              <FormLabel htmlFor="contact" required sx={requiredLabelSx}>Контактні дані (у випадку надання некоректних контактних даних клуб може бути заблоковано без попередження)</FormLabel>
               <TextField
                 required
                 fullWidth
@@ -303,7 +304,7 @@ export default function SignUpClub(props: { disableCustomTheme?: boolean }) {
               />
             </FormControl>
             <FormControl>
-              <FormLabel htmlFor="address">Адреса</FormLabel>
+              <FormLabel htmlFor="address" required sx={requiredLabelSx}>Адреса</FormLabel>
               <TextField
                 required
                 fullWidth
@@ -318,7 +319,7 @@ export default function SignUpClub(props: { disableCustomTheme?: boolean }) {
               />
             </FormControl>
             <FormControl>
-              <FormLabel htmlFor="password">{google ? "Пароль (необов'язково)" : 'Пароль'}</FormLabel>
+              <FormLabel htmlFor="password" required={!google} sx={requiredLabelSx}>{google ? "Пароль (необов'язково)" : 'Пароль'}</FormLabel>
               <TextField
                 required={!google}
                 fullWidth

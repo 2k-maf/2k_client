@@ -25,6 +25,7 @@ import { useAuth } from './AuthProvider';
 import GoogleSignIn from './components/GoogleSignIn';
 import { googleEnabled } from './components/GoogleButton';
 import { signUpErrorMessage } from './components/GoogleSignUp';
+import { requiredLabelSx } from './components/requiredLabelSx';
 import BirthDateFields from './components/BirthDateFields';
 import { EMPTY_MONTH_DAY, MonthDay, monthDayValue } from './utils/birthDate';
 
@@ -145,11 +146,7 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
             sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
             <FormControl>
-              <FormLabel
-                htmlFor="nickname"
-                required
-                sx={{ '& .MuiFormLabel-asterisk': { color: 'error.main' } }}
-              >
+              <FormLabel htmlFor="nickname" required sx={requiredLabelSx}>
                 Ігровий нік
               </FormLabel>
               <TextField
@@ -165,7 +162,7 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
               />
             </FormControl>
             <FormControl>
-              <FormLabel htmlFor="name">Імя</FormLabel>
+              <FormLabel htmlFor="name" required sx={requiredLabelSx}>Ім'я</FormLabel>
               <TextField
                 autoComplete="name"
                 name="name"
@@ -179,7 +176,7 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
               />
             </FormControl>
             <FormControl>
-              <FormLabel htmlFor="email">Електронна адреса</FormLabel>
+              <FormLabel htmlFor="email" required sx={requiredLabelSx}>Електронна адреса</FormLabel>
               <TextField
                 required
                 fullWidth
@@ -194,7 +191,7 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
               />
             </FormControl>
             <FormControl>
-              <FormLabel htmlFor="password">Пароль</FormLabel>
+              <FormLabel htmlFor="password" required sx={requiredLabelSx}>Пароль</FormLabel>
               <TextField
                 required
                 fullWidth

@@ -10,6 +10,7 @@ import BirthDateFields from './BirthDateFields';
 import { signUpErrorMessage } from './GoogleSignUp';
 import axios from '../axios';
 import { EMPTY_MONTH_DAY, MonthDay, monthDayValue } from '../utils/birthDate';
+import { requiredLabelSx } from './requiredLabelSx';
 
 type Props = {
   /** Credential Google, яким щойно не знайшли акаунт. */
@@ -87,11 +88,7 @@ export default function GoogleCreateUserForm({
         Акаунта для {email} ще немає. Вкажіть нік, і ми його створимо.
       </Alert>
       <FormControl>
-        <FormLabel
-          htmlFor="google-nickname"
-          required
-          sx={{ '& .MuiFormLabel-asterisk': { color: 'error.main' } }}
-        >
+        <FormLabel htmlFor="google-nickname" required sx={requiredLabelSx}>
           Ігровий нік
         </FormLabel>
         <TextField
