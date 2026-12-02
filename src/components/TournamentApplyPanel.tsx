@@ -9,12 +9,14 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
-import AvatarUploadButton from './AvatarUploadButton';
+import AvatarCropDialog from './AvatarCropDialog';
 import GuestApplyForm, { type GuestApplyInput } from './GuestApplyForm';
 import TournamentApplicationsSummary from './TournamentApplicationsSummary';
 import axios from '../axios';
 import { useAuth } from '../AuthProvider';
+import { useAvatarUpload } from '../hooks/useAvatarUpload';
 import { notify } from './feedback/feedback';
+import { clearApplyIntent, consumeApplyIntent, rememberApplyIntent } from '../utils/applyIntent';
 import { copyToClipboard } from '../utils/clipboard';
 import {
   adoptGuestToken,
@@ -61,6 +63,8 @@ export default function TournamentApplyPanel({
   const [myStatus, setMyStatus] = React.useState<ApplicationStatus | null>(null);
   const [loadState, setLoadState] = React.useState<LoadState>('loading');
   const [avatarMissing, setAvatarMissing] = React.useState(false);
+  const [avatarDialogOpen, setAvatarDialogOpen] = React.useState(false);
+  const uploadAvatar = useAvatarUpload(false);
   const [busy, setBusy] = React.useState(false);
   // Токен гостя живе в стані: `adoptGuestToken` прибирає `#g=` з URL, навіть якщо localStorage недоступний.
   const [guestToken, setGuestToken] = React.useState<string | null>(null);
@@ -167,6 +171,7 @@ export default function TournamentApplyPanel({
         if (code === 'AVATAR_REQUIRED') {
           notify.error('Спершу додайте аватарку');
           setAvatarMissing(true);
+          setAvatarDialogOpen(true);
         } else if (code === 'Already applied') {
           await load();
         } else if (code === 'TOURNAMENT_NOT_OPEN') {
@@ -177,6 +182,37 @@ export default function TournamentApplyPanel({
         }
       },
     );
+
+  const hasAvatar = Boolean(user?.avatarUrl) && !avatarMissing;
+  const view = resolveApplyView({ authType, hasAvatar, tournamentStatus, myStatus, guestStatus });
+
+  /** Є аватарка: подаємо заявку. Немає: спершу відкриваємо діалог аватарки. */
+  const startApply = () => {
+    if (hasAvatar) return apply();
+    setAvatarDialogOpen(true);
+    return undefined;
+  };
+
+  /** Зберігає аватарку з діалогу і одразу подає заявку; діалог чекає на обидва кроки. */
+  const saveAvatarAndApply = async (image: string) => {
+    if (!(await uploadAvatar(image))) return false;
+    setAvatarMissing(false);
+    await apply();
+    return true;
+  };
+
+  // Гравець натиснув «Увійти і податись» і повернувся залогіненим: подаємо заявку сами
+  // або спершу відкриваємо діалог аватарки. Коли подати вже не можна, намір просто скидаємо.
+  const startApplyRef = React.useRef(startApply);
+  startApplyRef.current = startApply;
+  React.useEffect(() => {
+    if (loadState !== 'ready' || !authType) return;
+    if (view === 'form' || view === 'avatar') {
+      if (consumeApplyIntent(id)) void startApplyRef.current();
+    } else {
+      clearApplyIntent(id);
+    }
+  }, [loadState, authType, view, id]);
 
   const withdraw = () =>
     runAction(
@@ -274,14 +310,6 @@ export default function TournamentApplyPanel({
   const renderBody = () => {
     if (loadState === 'loading') return <Typography variant="body2">Завантаження…</Typography>;
     if (loadState === 'error') return <Typography color="error">Не вдалося завантажити.</Typography>;
-    const view = resolveApplyView({
-      authType,
-      hasAvatar: Boolean(user?.avatarUrl) && !avatarMissing,
-      tournamentStatus,
-      myStatus,
-      guestStatus,
-    });
-
     switch (view) {
       case 'guest':
         return guestFormOpen ? (
@@ -293,6 +321,7 @@ export default function TournamentApplyPanel({
               component={RouterLink}
               to="/login"
               state={{ from: location.pathname + location.search }}
+              onClick={() => rememberApplyIntent(id)}
               variant="contained"
               size="large"
             >
@@ -344,17 +373,18 @@ export default function TournamentApplyPanel({
           <Typography>Набір закрито.</Typography>
         );
       case 'avatar':
-        return (
-          <Stack spacing={2} alignItems="flex-start">
-            <Typography>Для заявки потрібна аватарка. Завантажте її, і одразу зможете податись.</Typography>
-            <AvatarUploadButton isClub={false} onUploaded={() => setAvatarMissing(false)} />
-          </Stack>
-        );
       case 'form':
         return (
-          <Button variant="contained" size="large" disabled={busy} onClick={() => void apply()} sx={{ alignSelf: 'flex-start' }}>
-            Податись на участь
-          </Button>
+          <Stack spacing={2} alignItems="flex-start">
+            {view === 'avatar' ? (
+              <Typography>
+                Для заявки потрібна аватарка. Натисніть «Податись», додайте її, і заявку буде подано одразу.
+              </Typography>
+            ) : null}
+            <Button variant="contained" size="large" disabled={busy} onClick={() => void startApply()}>
+              Податись
+            </Button>
+          </Stack>
         );
       case 'submitted':
         return submittedRow(myStatus, tournamentStatus === 'draft' ? () => void withdraw() : null);
@@ -365,6 +395,13 @@ export default function TournamentApplyPanel({
     <Stack spacing={2}>
       {renderBody()}
       <TournamentApplicationsSummary tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
+      <AvatarCropDialog
+        open={avatarDialogOpen}
+        onClose={() => setAvatarDialogOpen(false)}
+        onSave={saveAvatarAndApply}
+        title="Аватарка для заявки"
+        saveLabel="Зберегти і податись"
+      />
     </Stack>
   );
 }
