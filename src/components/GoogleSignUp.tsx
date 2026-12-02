@@ -29,7 +29,7 @@ export default function GoogleSignUpBlock({ value, onChange }: Props) {
           </Button>
         }
       >
-        Реєстрація через Google ({value.email}). Заповніть інші поля. Пароль необов'язковий.
+        Реєстрація через Google ({value.email}). Залишилось вказати нік.
       </Alert>
     );
   }

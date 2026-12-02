@@ -22,13 +22,11 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import axios from "./axios";
 import { useAuth } from './AuthProvider';
-import GoogleSignUpBlock, { GoogleSignUpData, signUpErrorMessage } from './components/GoogleSignUp';
-import {useEffect} from "react";
+import GoogleSignIn from './components/GoogleSignIn';
+import { googleEnabled } from './components/GoogleButton';
+import { signUpErrorMessage } from './components/GoogleSignUp';
 import BirthDateFields from './components/BirthDateFields';
 import { EMPTY_MONTH_DAY, MonthDay, monthDayValue } from './utils/birthDate';
-import InputLabel from "@mui/material/InputLabel";
-import Select, {SelectChangeEvent} from "@mui/material/Select";
-import MenuItem from "@mui/material/MenuItem";
 
 export default function SignUp(props: { disableCustomTheme?: boolean }) {
   const [emailError, setEmailError] = React.useState(false);
@@ -39,38 +37,11 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
   const [nameErrorMessage, setNameErrorMessage] = React.useState('');
   const [nickNameError, setNickNameError] = React.useState(false);
   const [nickNameErrorMessage, setNickNameErrorMessage] = React.useState('');
-  const [clubSelectId, setClubSelectId] = React.useState(null);
-  const [clubs, setClubs] = React.useState([]);
-  const [google, setGoogle] = React.useState<GoogleSignUpData | null>(null);
   const [submitError, setSubmitError] = React.useState('');
   const [birth, setBirth] = React.useState<MonthDay>(EMPTY_MONTH_DAY);
   const [birthError, setBirthError] = React.useState(false);
   const { setToken } = useAuth();
   const navigate = useNavigate();
-
-  const handleGoogle = (value: GoogleSignUpData | null) => {
-    setGoogle(value);
-    setSubmitError('');
-    // Поля форми некеровані, тому ім'я з Google підставляємо прямо в DOM.
-    const name = document.getElementById('name') as HTMLInputElement | null;
-    if (value && name && !name.value) name.value = value.name;
-  };
-
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const { data } = await axios.get('/clubs');
-        const array = (data.items || []).map((item: any, i: number) => {
-          return { ...item, id: i + 1 };
-        })
-        setClubs(array || []);
-        setClubSelectId(array[0]?._id || null);
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    fetchData();
-  }, [])
 
   const validateInputs = () => {
     const email = document.getElementById('email') as HTMLInputElement;
@@ -80,8 +51,7 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
 
     let isValid = true;
 
-    // Адресу для реєстрації через Google бере сервер з credential.
-    if (!google && (!email.value || !/\S+@\S+\.\S+/.test(email.value))) {
+    if ((!email?.value || !/\S+@\S+\.\S+/.test(email.value))) {
       setEmailError(true);
       setEmailErrorMessage('Введіть коректну електронну адресу');
       isValid = false;
@@ -90,8 +60,7 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
       setEmailErrorMessage('');
     }
 
-    // З Google пароль необов'язковий, але введений перевіряємо так само.
-    if ((!google || password.value) && password.value.length < 6) {
+    if ((!password?.value || password.value.length < 6)) {
       setPasswordError(true);
       setPasswordErrorMessage('Пароль повинен бути більше 6ти символів');
       isValid = false;
@@ -100,7 +69,7 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
       setPasswordErrorMessage('');
     }
 
-    if (!name.value || name.value.length < 1) {
+    if ((!name?.value || name.value.length < 1)) {
       setNameError(true);
       setNameErrorMessage("Потрібно вказати ім'я" );
       isValid = false;
@@ -139,28 +108,17 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
     // День народження надсилаємо лише заповнений. validateInputs уже відсік неповний.
     const birthDate = monthDayValue(birth);
     const birthField = birthDate ? { birthDate } : {};
-    const body = google
-      ? {
-          name: name.value,
-          nickname: nickname.value,
-          clubs: [clubSelectId],
-          googleCredential: google.credential,
-          ...(password.value ? { password: password.value } : {}),
-          ...birthField,
-        }
-      : {
-          name: name.value,
-          nickname: nickname.value,
-          email: email.value,
-          password: password.value,
-          clubs: [clubSelectId],
-          ...birthField,
-        };
+    const body = {
+      name: name.value,
+      nickname: nickname.value,
+      email: email.value,
+      password: password.value,
+      ...birthField,
+    };
     setSubmitError('');
     try {
-      // 401 тут означає застарілий credential Google, а не сесію.
       const { data } = await axios.post('/user', body, { skipAuthRedirect: true });
-      // Реєстрація через Google одразу повертає токен і входить в акаунт.
+      // Якщо сервер одразу віддав токен, входимо в акаунт.
       if (data?.token) {
         setToken(data.token);
         navigate('/profile');
@@ -169,8 +127,7 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
       document.location.href = '/login';
     } catch (e: any) {
       console.error(e);
-      setSubmitError(signUpErrorMessage(e, Boolean(google)));
-      if (google && e?.response?.status === 401) setGoogle(null);
+      setSubmitError(signUpErrorMessage(e, false));
     }
   };
 
@@ -187,9 +144,14 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
             onSubmit={handleSubmit}
             sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
-            <GoogleSignUpBlock value={google} onChange={handleGoogle} />
             <FormControl>
-              <FormLabel htmlFor="nickname">Ігровий нік</FormLabel>
+              <FormLabel
+                htmlFor="nickname"
+                required
+                sx={{ '& .MuiFormLabel-asterisk': { color: 'error.main' } }}
+              >
+                Ігровий нік
+              </FormLabel>
               <TextField
                 autoComplete="nickname"
                 name="nickname"
@@ -198,7 +160,7 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
                 id="nickname"
                 placeholder="Jon Snow"
                 error={nickNameError}
-                helperText={nickNameErrorMessage}
+                helperText={nickNameErrorMessage || "Обов'язково"}
                 color={nickNameError ? 'error' : 'primary'}
               />
             </FormControl>
@@ -218,36 +180,23 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
             </FormControl>
             <FormControl>
               <FormLabel htmlFor="email">Електронна адреса</FormLabel>
-              {google ? (
-                <TextField
-                  key="google-email"
-                  fullWidth
-                  id="email"
-                  name="email"
-                  value={google.email}
-                  helperText="Адреса з Google"
-                  slotProps={{ input: { readOnly: true } }}
-                />
-              ) : (
-                <TextField
-                  key="email"
-                  required
-                  fullWidth
-                  id="email"
-                  placeholder="your@email.com"
-                  name="email"
-                  autoComplete="email"
-                  variant="outlined"
-                  error={emailError}
-                  helperText={emailErrorMessage}
-                  color={passwordError ? 'error' : 'primary'}
-                />
-              )}
+              <TextField
+                required
+                fullWidth
+                id="email"
+                placeholder="your@email.com"
+                name="email"
+                autoComplete="email"
+                variant="outlined"
+                error={emailError}
+                helperText={emailErrorMessage}
+                color={emailError ? 'error' : 'primary'}
+              />
             </FormControl>
             <FormControl>
-              <FormLabel htmlFor="password">{google ? "Пароль (необов'язково)" : 'Пароль'}</FormLabel>
+              <FormLabel htmlFor="password">Пароль</FormLabel>
               <TextField
-                required={!google}
+                required
                 fullWidth
                 name="password"
                 placeholder="••••••"
@@ -270,30 +219,14 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
                   setBirthError(false);
                 }}
               />
-              <FormHelperText>
-                {birthError
-                  ? 'Виберіть і день, і місяць або залиште обидва порожніми.'
-                  : "Необов'язково, без року. Бачить лише адміністратор вашого клубу."}
-              </FormHelperText>
+              {birthError ? (
+                <FormHelperText>Виберіть і день, і місяць або залиште обидва порожніми.</FormHelperText>
+              ) : null}
             </FormControl>
             {/*<FormControlLabel*/}
             {/*  control={<Checkbox value="allowExtraEmails" color="primary" />}*/}
             {/*  label="I want to receive updates via email."*/}
             {/*/>*/}
-            <FormControl>
-              <FormLabel id="club-name-label">Клуб</FormLabel>
-              <Select
-                labelId="club-name-label"
-                id="club-name"
-                value={clubSelectId}
-                sx={{ mb: 3, width: '100%' }}
-                onChange={(e: SelectChangeEvent<any>) => setClubSelectId(e.target.value)}
-              >
-                { clubs?.map((c: { name: string, _id: string }) => <MenuItem key={c._id} value={c._id}>{c.name}</MenuItem> )}
-                {/*<MenuItem value={'users'}>Гравець</MenuItem>*/}
-                {/*<MenuItem value={'clubs'}>Клуб</MenuItem>*/}
-              </Select>
-            </FormControl>
             {submitError && <Alert severity="error">{submitError}</Alert>}
             <Button
               type="submit"
@@ -304,6 +237,12 @@ export default function SignUp(props: { disableCustomTheme?: boolean }) {
               Зареєструвати
             </Button>
           </Box>
+          {googleEnabled && (
+            <>
+              <Divider sx={{ fontSize: 13, color: fg(0.6) }}>або</Divider>
+              <GoogleSignIn onSignedIn={() => navigate('/profile')} />
+            </>
+          )}
           {/*<Divider>*/}
           {/*  <Typography sx={{ color: 'text.secondary' }}>or</Typography>*/}
           {/*</Divider>*/}

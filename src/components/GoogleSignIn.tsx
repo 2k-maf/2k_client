@@ -1,8 +1,7 @@
 import * as React from 'react';
 import Alert from '@mui/material/Alert';
-import Link from '@mui/material/Link';
-import { Link as RouterLink } from 'react-router-dom';
-import GoogleButton, { googleEnabled } from './GoogleButton';
+import GoogleButton, { googleEnabled, googleProfile } from './GoogleButton';
+import GoogleCreateUserForm from './GoogleCreateUserForm';
 import axios from '../axios';
 import { useAuth } from '../AuthProvider';
 
@@ -16,18 +15,27 @@ export function isAccountConflict(e: any): boolean {
 }
 
 type Props = {
-  /** Викликається після успішного входу, коли токен уже збережено. */
+  /** Викликається після успішного входу чи реєстрації, коли токен уже збережено. */
   onSignedIn?: () => void;
 };
 
+/** Google-акаунт, якого ще немає в системі: чекаємо нік для створення. */
+type PendingSignUp = { credential: string; email: string; name: string };
+
 /**
- * Вхід через Google одним кліком: кнопка і повідомлення про помилку під нею.
- * Спільний для сторінки входу і головної сторінки.
+ * Один вхід через Google для входу і реєстрації: є акаунт — входимо,
+ * немає — тут же просимо нік (і день народження) та створюємо гравця.
+ * Спільний для сторінок входу, реєстрації і головної.
  */
 export default function GoogleSignIn({ onSignedIn }: Props) {
   const { setToken } = useAuth();
-  // Код GOOGLE_NOT_LINKED або готовий текст помилки входу через Google.
   const [error, setError] = React.useState('');
+  const [pending, setPending] = React.useState<PendingSignUp | null>(null);
+
+  const finish = (token: string) => {
+    setToken(token);
+    onSignedIn?.();
+  };
 
   const handleCredential = async (credential: string) => {
     setError('');
@@ -38,14 +46,12 @@ export default function GoogleSignIn({ onSignedIn }: Props) {
         { credential },
         { skipAuthRedirect: true },
       );
-      if (!data?.token) return;
-      setToken(data.token);
-      onSignedIn?.();
+      if (data?.token) finish(data.token);
     } catch (e: any) {
       console.error(e);
       const status = e?.response?.status;
       if (status === 404 && e?.response?.data?.code === 'GOOGLE_NOT_LINKED') {
-        setError('GOOGLE_NOT_LINKED');
+        setPending({ credential, ...googleProfile(credential) });
       } else if (isAccountConflict(e)) {
         setError(ACCOUNT_CONFLICT_MESSAGE);
       } else if (status === 401) {
@@ -57,25 +63,25 @@ export default function GoogleSignIn({ onSignedIn }: Props) {
   };
 
   if (!googleEnabled) return null;
+  if (pending) {
+    return (
+      <GoogleCreateUserForm
+        credential={pending.credential}
+        email={pending.email}
+        googleName={pending.name}
+        onCreated={finish}
+        onCancel={() => setPending(null)}
+        onCredentialExpired={() => {
+          setPending(null);
+          setError('Підтвердження Google застаріло. Натисніть кнопку Google ще раз.');
+        }}
+      />
+    );
+  }
   return (
     <>
-      <GoogleButton onCredential={handleCredential} />
-      {error === 'GOOGLE_NOT_LINKED' ? (
-        <Alert severity="warning">
-          Цей Google-акаунт не прив'язано до жодного облікового запису.
-          Увійдіть з паролем і прив'яжіть Google у кабінеті або зареєструйтеся{' '}
-          <Link component={RouterLink} to="/register" sx={{ fontWeight: 600 }}>
-            як гравець
-          </Link>
-          {' '}чи{' '}
-          <Link component={RouterLink} to="/register-club" sx={{ fontWeight: 600 }}>
-            як клуб
-          </Link>
-          .
-        </Alert>
-      ) : (
-        error && <Alert severity="error">{error}</Alert>
-      )}
+      <GoogleButton text="continue_with" onCredential={handleCredential} />
+      {error && <Alert severity="error">{error}</Alert>}
     </>
   );
 }
