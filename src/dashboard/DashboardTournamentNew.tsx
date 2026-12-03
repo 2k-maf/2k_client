@@ -15,6 +15,7 @@ import { useAuth } from '../AuthProvider';
 import { DEFAULT_TOURNAMENT_YOUTUBE_URL } from '../constants/youtube';
 import { brandColors, fg } from '../theme/brand';
 import { notify } from '../components/feedback/feedback';
+import TournamentVenueFields from '../components/TournamentVenueFields';
 import TournamentPosterField from '../components/TournamentPosterField';
 
 export default function DashboardTournamentNew(props: { disableCustomTheme?: boolean }) {
@@ -25,6 +26,9 @@ export default function DashboardTournamentNew(props: { disableCustomTheme?: boo
   const [scheduledDate, setScheduledDate] = React.useState('');
   const [publicDescription, setPublicDescription] = React.useState('');
   const [youtubeUrl, setYoutubeUrl] = React.useState('');
+  const [address, setAddress] = React.useState('');
+  const [startTime, setStartTime] = React.useState('');
+  const [arrivalNotes, setArrivalNotes] = React.useState('');
   const [hideHalf, setHideHalf] = React.useState(false);
   const [posterDataUrl, setPosterDataUrl] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
@@ -48,6 +52,9 @@ export default function DashboardTournamentNew(props: { disableCustomTheme?: boo
         scheduledDate: scheduledDate || null,
         publicDescription: publicDescription.trim(),
         youtubeUrl: youtubeUrl.trim(),
+        address: address.trim(),
+        startTime,
+        arrivalNotes: arrivalNotes.trim(),
         participants: [],
         hideResultsAfterHalf: hideHalf,
       });
@@ -128,6 +135,15 @@ export default function DashboardTournamentNew(props: { disableCustomTheme?: boo
                   inputProps={{
                     'aria-label': 'Дата турніру',
                   }}
+                />
+                <TournamentVenueFields
+                  address={address}
+                  startTime={startTime}
+                  arrivalNotes={arrivalNotes}
+                  onAddressChange={setAddress}
+                  onStartTimeChange={setStartTime}
+                  onArrivalNotesChange={setArrivalNotes}
+                  margin="normal"
                 />
                 <TextField
                   label="Публічний опис"

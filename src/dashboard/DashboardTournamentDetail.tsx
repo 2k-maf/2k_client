@@ -24,6 +24,7 @@ import { dateInputValueFromApi } from '../utils/vancouverDate';
 import { downloadSeatingAsPng } from '../utils/seatingPngExport';
 import { DEFAULT_TOURNAMENT_YOUTUBE_URL } from '../constants/youtube';
 import { confirmAction, notify } from '../components/feedback/feedback';
+import TournamentVenueFields from '../components/TournamentVenueFields';
 import TournamentPosterField from '../components/TournamentPosterField';
 import TournamentShareLink from '../components/TournamentShareLink';
 import { mergeParticipantUsers } from '../utils/participantUsers';
@@ -60,6 +61,9 @@ function tournamentToSettingsSnapshot(t: any) {
     scheduledDate: dateInputValueFromApi(t.scheduledDate) || null,
     publicDescription: (t.publicDescription != null ? String(t.publicDescription) : '').trim(),
     youtubeUrl: (t.youtubeUrl != null ? String(t.youtubeUrl) : '').trim(),
+    address: (t.address != null ? String(t.address) : '').trim(),
+    startTime: t.startTime != null ? String(t.startTime) : '',
+    arrivalNotes: (t.arrivalNotes != null ? String(t.arrivalNotes) : '').trim(),
     hideResultsAfterHalf: Boolean(t.hideResultsAfterHalf),
     participants: (t.participants || []).map((p: any) => ({
       userIds: (p.userIds || []).map(String),
@@ -83,6 +87,9 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
   const [scheduledDate, setScheduledDate] = React.useState('');
   const [publicDescription, setPublicDescription] = React.useState('');
   const [youtubeUrl, setYoutubeUrl] = React.useState('');
+  const [address, setAddress] = React.useState('');
+  const [startTime, setStartTime] = React.useState('');
+  const [arrivalNotes, setArrivalNotes] = React.useState('');
   const [hideHalf, setHideHalf] = React.useState(false);
   const [posterBusy, setPosterBusy] = React.useState(false);
   const [participantRows, setParticipantRows] = React.useState<{ u1: ClubUser | null; u2: ClubUser | null }[]>([]);
@@ -113,6 +120,9 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
     setScheduledDate(dateInputValueFromApi(t.scheduledDate));
     setPublicDescription(t.publicDescription != null ? String(t.publicDescription) : '');
     setYoutubeUrl(t.youtubeUrl != null ? String(t.youtubeUrl) : '');
+    setAddress(t.address != null ? String(t.address) : '');
+    setStartTime(t.startTime != null ? String(t.startTime) : '');
+    setArrivalNotes(t.arrivalNotes != null ? String(t.arrivalNotes) : '');
     setHideHalf(Boolean(t.hideResultsAfterHalf));
   }, [id]);
 
@@ -184,10 +194,13 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
       scheduledDate: scheduledDate || null,
       publicDescription: publicDescription.trim(),
       youtubeUrl: youtubeUrl.trim(),
+      address: address.trim(),
+      startTime,
+      arrivalNotes: arrivalNotes.trim(),
       hideResultsAfterHalf: hideHalf,
       participants,
     };
-  }, [name, numGames, scheduledDate, publicDescription, youtubeUrl, hideHalf, participantRows]);
+  }, [name, numGames, scheduledDate, publicDescription, youtubeUrl, address, startTime, arrivalNotes, hideHalf, participantRows]);
 
   const settingsPayloadJson = React.useMemo(
     () => JSON.stringify(buildSettingsPayload()),
@@ -430,6 +443,14 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                       onChange={(e) => setScheduledDate(e.target.value)}
                       fullWidth
                       InputLabelProps={{ shrink: true }}
+                    />
+                    <TournamentVenueFields
+                      address={address}
+                      startTime={startTime}
+                      arrivalNotes={arrivalNotes}
+                      onAddressChange={setAddress}
+                      onStartTimeChange={setStartTime}
+                      onArrivalNotesChange={setArrivalNotes}
                     />
                     <TextField
                       label="Публічний опис"
