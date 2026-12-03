@@ -1,16 +1,45 @@
 import * as React from 'react';
+import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
+import CancelIcon from '@mui/icons-material/Cancel';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import RemoteAvatar from './brand/RemoteAvatar';
 import axios from '../axios';
-import Chip from '@mui/material/Chip';
 import {
   APPLICATION_STATUS_UA,
   applicationRowKey,
   applicationStatusChipColor,
   formatRating,
   type ApplicationRow,
+  type ApplicationStatus,
 } from '../utils/tournamentApplications';
+
+/** Статус на вузькому екрані: кольорова іконка замість тексту. Сірий — ще на розгляді. */
+const STATUS_ICON: Record<ApplicationStatus, { Icon: typeof CheckCircleIcon; color: string }> = {
+  approved: { Icon: CheckCircleIcon, color: 'success.main' },
+  pending: { Icon: HourglassEmptyIcon, color: 'text.secondary' },
+  rejected: { Icon: CancelIcon, color: 'error.main' },
+};
+
+/** Статус заявки: на мобільному кольорова іконка з підказкою, на ширшому екрані — бейдж текстом. */
+function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
+  const compact = useMediaQuery(useTheme().breakpoints.down('sm'));
+  const label = APPLICATION_STATUS_UA[status];
+  if (!compact) {
+    return <Chip size="small" label={label} color={applicationStatusChipColor(status)} sx={{ height: 20, fontSize: 11 }} />;
+  }
+  const { Icon, color } = STATUS_ICON[status];
+  return (
+    <Tooltip title={label}>
+      <Icon aria-label={label} data-status={status} sx={{ fontSize: 18, color, flexShrink: 0 }} />
+    </Tooltip>
+  );
+}
 
 type ApplicationsPayload = { items: ApplicationRow[]; capacity: number; approvedCount: number };
 
@@ -63,12 +92,7 @@ export default function TournamentApplicationsSummary({
                 гість
               </Typography>
             ) : null}
-            <Chip
-              size="small"
-              label={APPLICATION_STATUS_UA[row.status]}
-              color={applicationStatusChipColor(row.status)}
-              sx={{ height: 20, fontSize: 11 }}
-            />
+            <ApplicationStatusBadge status={row.status} />
             <Typography variant="caption" color="text.secondary" noWrap sx={{ ml: 'auto', whiteSpace: 'nowrap' }}>
               Рейтинг {formatRating(row.rating)} · Місце {row.rank ?? '—'} · Ігор {row.totalGames}
             </Typography>
