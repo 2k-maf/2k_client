@@ -24,6 +24,13 @@ export const APPLICATION_STATUS_UA: Record<ApplicationStatus, string> = {
   rejected: 'Відхилено',
 };
 
+/** Колір бейджа статусу заявки: схвалено — зелений, відхилено — червоний, решта — нейтральний. */
+export function applicationStatusChipColor(status: ApplicationStatus): 'success' | 'error' | 'default' {
+  if (status === 'approved') return 'success';
+  if (status === 'rejected') return 'error';
+  return 'default';
+}
+
 export const APPLICATION_ACTION_UA: Record<ApplicationStatus, string> = {
   approved: 'Схвалити',
   rejected: 'Відхилити',

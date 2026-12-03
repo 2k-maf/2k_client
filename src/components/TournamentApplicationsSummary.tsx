@@ -3,14 +3,21 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import RemoteAvatar from './brand/RemoteAvatar';
 import axios from '../axios';
-import { applicationRowKey, formatRating, type ApplicationRow } from '../utils/tournamentApplications';
+import Chip from '@mui/material/Chip';
+import {
+  APPLICATION_STATUS_UA,
+  applicationRowKey,
+  applicationStatusChipColor,
+  formatRating,
+  type ApplicationRow,
+} from '../utils/tournamentApplications';
 
 type ApplicationsPayload = { items: ApplicationRow[]; capacity: number; approvedCount: number };
 
 /**
- * Короткий список поданих заявок прямо на вкладці: нік, рейтинг, місце і кількість ігор.
- * Схвалені учасники тут не дублюються — вони на вкладці «Учасники». Окремої сторінки списку немає.
- * `reloadKey` змінюється, коли заявку подали або відкликали, і список оновлюється.
+ * Короткий список заявок прямо на вкладці: нік, статус, рейтинг, місце і кількість ігор.
+ * Схвалена заявка лишається в списку зі статусом «Схвалено»: зміна рішення клубу не прибирає рядка.
+ * Окремої сторінки списку немає. `reloadKey` змінюється, коли заявку подали або відкликали, і список оновлюється.
  */
 export default function TournamentApplicationsSummary({
   tournamentId,
@@ -27,7 +34,7 @@ export default function TournamentApplicationsSummary({
     axios
       .get<ApplicationsPayload>(`/public/tournament/${tournamentId}/applications`)
       .then(({ data }) => {
-        if (!cancelled) setItems(data.items.filter((row) => row.status === 'pending'));
+        if (!cancelled) setItems(data.items);
       })
       .catch(() => {
         // Зведення допоміжне: подача заявки працює і без нього.
@@ -56,6 +63,12 @@ export default function TournamentApplicationsSummary({
                 гість
               </Typography>
             ) : null}
+            <Chip
+              size="small"
+              label={APPLICATION_STATUS_UA[row.status]}
+              color={applicationStatusChipColor(row.status)}
+              sx={{ height: 20, fontSize: 11 }}
+            />
             <Typography variant="caption" color="text.secondary" noWrap sx={{ ml: 'auto', whiteSpace: 'nowrap' }}>
               Рейтинг {formatRating(row.rating)} · Місце {row.rank ?? '—'} · Ігор {row.totalGames}
             </Typography>

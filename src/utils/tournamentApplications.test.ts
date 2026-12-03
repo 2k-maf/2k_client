@@ -6,6 +6,7 @@ import {
   applicationErrorMessage,
   applicationDecisionUrl,
   applicationRowKey,
+  applicationStatusChipColor,
   applyInfoUrl,
   createLatestGuard,
   formatRating,
@@ -131,6 +132,14 @@ describe('applicationDecisionUrl', () => {
 describe('APPLICATION_STATUS_UA', () => {
   it('містить переклад для кожного статусу', () => {
     expect(Object.keys(APPLICATION_STATUS_UA).sort()).toEqual(['approved', 'pending', 'rejected']);
+  });
+});
+
+describe('applicationStatusChipColor', () => {
+  it('схвалено зелений, відхилено червоний, очікування нейтральний', () => {
+    expect(applicationStatusChipColor('approved')).toBe('success');
+    expect(applicationStatusChipColor('rejected')).toBe('error');
+    expect(applicationStatusChipColor('pending')).toBe('default');
   });
 });
 

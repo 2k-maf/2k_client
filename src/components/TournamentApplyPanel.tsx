@@ -29,6 +29,7 @@ import {
 } from '../utils/guestApplication';
 import {
   APPLICATION_STATUS_UA,
+  applicationStatusChipColor,
   createLatestGuard,
   isAuthSettled,
   resolveApplyView,
@@ -292,7 +293,7 @@ export default function TournamentApplyPanel({
         <Chip
           size="small"
           label={APPLICATION_STATUS_UA[status]}
-          color={status === 'approved' ? 'success' : status === 'rejected' ? 'error' : 'default'}
+          color={applicationStatusChipColor(status)}
         />
       ) : null}
       {onWithdraw ? (
