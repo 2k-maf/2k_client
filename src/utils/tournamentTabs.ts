@@ -29,13 +29,13 @@ export function applyTabHiddenReason(input: {
 /** Вкладки в порядку показу: «Заявка» першою, коли доступна, і тоді вона відкривається за замовчуванням. */
 /**
  * Вкладки в порядку показу. «Заявка» перша, поки відвідувач може податись.
- * Клуб-власник замість неї бачить «Заявки»: той самий список, що був окремою сторінкою.
+ * Клуб-власник замість неї бачить «Заявки»: той самий список, що був окремою сторінкою, і вона перша.
  */
 export function availableTournamentTabs(
   input: Parameters<typeof applyTabHiddenReason>[0] & { isOwner: boolean },
 ): TournamentTabKey[] {
   const tabs: TournamentTabKey[] = applyTabHiddenReason(input) ? [...BASE_TABS] : ['apply', ...BASE_TABS];
-  return input.isOwner ? [...tabs, 'applications'] : tabs;
+  return input.isOwner ? ['applications', ...tabs] : tabs;
 }
 
 /** Вкладка з параметра `?tab=`. Невідома або недоступна відкриває першу доступну. */

@@ -50,13 +50,13 @@ describe('availableTournamentTabs', () => {
       'cheer',
     ]);
   });
-  it('власник: вкладка керування заявками на тій самій сторінці', () => {
+  it('власник: «Заявки» першою на тій самій сторінці', () => {
     expect(availableTournamentTabs({ ...viewer, isClub: true, isOwner: true })).toEqual([
+      'applications',
       'participants',
       'seating',
       'results',
       'cheer',
-      'applications',
     ]);
   });
 });
