@@ -39,7 +39,7 @@ const headSx = {
 };
 
 export default function TournamentApplicationsTable({ rows, actions, showContact }: Props) {
-  const columnCount = 5 + (showContact ? 1 : 0) + (actions ? 1 : 0);
+  const columnCount = 6 + (showContact ? 1 : 0) + (actions ? 1 : 0);
   return (
     <TableContainer
       component={Paper}
@@ -60,6 +60,7 @@ export default function TournamentApplicationsTable({ rows, actions, showContact
             </TableCell>
             <TableCell>Гравець</TableCell>
             <TableCell align="right">Рейтинг</TableCell>
+            <TableCell align="right">Місце</TableCell>
             <TableCell align="right">Ігор</TableCell>
             {showContact ? <TableCell>Контакт</TableCell> : null}
             <TableCell>Статус</TableCell>
@@ -76,7 +77,7 @@ export default function TournamentApplicationsTable({ rows, actions, showContact
               </TableCell>
             </TableRow>
           ) : (
-            rows.map((row) => (
+            rows.map((row, index) => (
               <TableRow
                 key={applicationRowKey(row)}
                 sx={{
@@ -84,7 +85,7 @@ export default function TournamentApplicationsTable({ rows, actions, showContact
                   '&:last-child td': { borderBottom: 0 },
                 }}
               >
-                <TableCell align="center">{row.rank ?? '—'}</TableCell>
+                <TableCell align="center">{index + 1}</TableCell>
                 <TableCell>
                   <Stack direction="row" alignItems="center" gap={1} sx={{ minWidth: 0 }}>
                     <RemoteAvatar
@@ -99,6 +100,7 @@ export default function TournamentApplicationsTable({ rows, actions, showContact
                   </Stack>
                 </TableCell>
                 <TableCell align="right">{formatRating(row.rating)}</TableCell>
+                <TableCell align="right">{row.rank ?? '—'}</TableCell>
                 <TableCell align="right">{row.totalGames}</TableCell>
                 {showContact ? <TableCell sx={{ wordBreak: 'break-word' }}>{row.contact ?? '—'}</TableCell> : null}
                 <TableCell>{APPLICATION_STATUS_UA[row.status]}</TableCell>
