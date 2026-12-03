@@ -25,6 +25,7 @@ import { downloadSeatingAsPng } from '../utils/seatingPngExport';
 import { DEFAULT_TOURNAMENT_YOUTUBE_URL } from '../constants/youtube';
 import { confirmAction, notify } from '../components/feedback/feedback';
 import TournamentVenueFields from '../components/TournamentVenueFields';
+import { entryFeeFromApi, entryFeeToPayload } from '../utils/tournamentVenue';
 import TournamentPosterField from '../components/TournamentPosterField';
 import TournamentShareLink from '../components/TournamentShareLink';
 import { mergeParticipantUsers } from '../utils/participantUsers';
@@ -63,6 +64,7 @@ function tournamentToSettingsSnapshot(t: any) {
     youtubeUrl: (t.youtubeUrl != null ? String(t.youtubeUrl) : '').trim(),
     address: (t.address != null ? String(t.address) : '').trim(),
     startTime: t.startTime != null ? String(t.startTime) : '',
+    entryFee: entryFeeToPayload(entryFeeFromApi(t.entryFee)),
     arrivalNotes: (t.arrivalNotes != null ? String(t.arrivalNotes) : '').trim(),
     hideResultsAfterHalf: Boolean(t.hideResultsAfterHalf),
     participants: (t.participants || []).map((p: any) => ({
@@ -89,6 +91,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
   const [youtubeUrl, setYoutubeUrl] = React.useState('');
   const [address, setAddress] = React.useState('');
   const [startTime, setStartTime] = React.useState('');
+  const [entryFee, setEntryFee] = React.useState('');
   const [arrivalNotes, setArrivalNotes] = React.useState('');
   const [hideHalf, setHideHalf] = React.useState(false);
   const [posterBusy, setPosterBusy] = React.useState(false);
@@ -122,6 +125,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
     setYoutubeUrl(t.youtubeUrl != null ? String(t.youtubeUrl) : '');
     setAddress(t.address != null ? String(t.address) : '');
     setStartTime(t.startTime != null ? String(t.startTime) : '');
+    setEntryFee(entryFeeFromApi(t.entryFee));
     setArrivalNotes(t.arrivalNotes != null ? String(t.arrivalNotes) : '');
     setHideHalf(Boolean(t.hideResultsAfterHalf));
   }, [id]);
@@ -196,11 +200,12 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
       youtubeUrl: youtubeUrl.trim(),
       address: address.trim(),
       startTime,
+      entryFee: entryFeeToPayload(entryFee),
       arrivalNotes: arrivalNotes.trim(),
       hideResultsAfterHalf: hideHalf,
       participants,
     };
-  }, [name, numGames, scheduledDate, publicDescription, youtubeUrl, address, startTime, arrivalNotes, hideHalf, participantRows]);
+  }, [name, numGames, scheduledDate, publicDescription, youtubeUrl, address, startTime, entryFee, arrivalNotes, hideHalf, participantRows]);
 
   const settingsPayloadJson = React.useMemo(
     () => JSON.stringify(buildSettingsPayload()),
@@ -447,9 +452,11 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                     <TournamentVenueFields
                       address={address}
                       startTime={startTime}
+                      entryFee={entryFee}
                       arrivalNotes={arrivalNotes}
                       onAddressChange={setAddress}
                       onStartTimeChange={setStartTime}
+                      onEntryFeeChange={setEntryFee}
                       onArrivalNotesChange={setArrivalNotes}
                     />
                     <TextField

@@ -8,7 +8,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LinkIcon from '@mui/icons-material/Link';
 import { notify } from './feedback/feedback';
 import { copyToClipboard } from '../utils/clipboard';
-import { tournamentLinks } from '../utils/tournamentApplications';
+import { tournamentPagePath } from '../utils/tournamentApplications';
 
 function ShareLinkRow({ label, url }: { label: string; url: string }) {
   const handleCopy = async () => {
@@ -47,15 +47,9 @@ function ShareLinkRow({ label, url }: { label: string; url: string }) {
 }
 
 /**
- * Два публічні посилання для шерінгу, завжди обидва: сторінка турніру (склад, розсадка, ігри)
- * і її вкладка подачі заявки. В кабінет клубу вони не ведуть. Показуються в налаштуваннях турніру.
+ * Публічне посилання для шерінгу: сторінка турніру (склад, розсадка, ігри і подача заявки).
+ * В кабінет клубу воно не веде. Показується в налаштуваннях турніру.
  */
 export default function TournamentShareLink({ tournamentId }: { tournamentId: string }) {
-  const links = tournamentLinks(tournamentId);
-  return (
-    <Stack spacing={1}>
-      <ShareLinkRow label="Сторінка турніру" url={`${window.location.origin}${links.page}`} />
-      <ShareLinkRow label="Подача заявки" url={`${window.location.origin}${links.apply}`} />
-    </Stack>
-  );
+  return <ShareLinkRow label="Сторінка турніру" url={`${window.location.origin}${tournamentPagePath(tournamentId)}`} />;
 }

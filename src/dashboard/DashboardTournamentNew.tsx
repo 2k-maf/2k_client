@@ -16,6 +16,7 @@ import { DEFAULT_TOURNAMENT_YOUTUBE_URL } from '../constants/youtube';
 import { brandColors, fg } from '../theme/brand';
 import { notify } from '../components/feedback/feedback';
 import TournamentVenueFields from '../components/TournamentVenueFields';
+import { entryFeeToPayload } from '../utils/tournamentVenue';
 import TournamentPosterField from '../components/TournamentPosterField';
 
 export default function DashboardTournamentNew(props: { disableCustomTheme?: boolean }) {
@@ -28,6 +29,7 @@ export default function DashboardTournamentNew(props: { disableCustomTheme?: boo
   const [youtubeUrl, setYoutubeUrl] = React.useState('');
   const [address, setAddress] = React.useState('');
   const [startTime, setStartTime] = React.useState('');
+  const [entryFee, setEntryFee] = React.useState('');
   const [arrivalNotes, setArrivalNotes] = React.useState('');
   const [hideHalf, setHideHalf] = React.useState(false);
   const [posterDataUrl, setPosterDataUrl] = React.useState<string | null>(null);
@@ -54,6 +56,7 @@ export default function DashboardTournamentNew(props: { disableCustomTheme?: boo
         youtubeUrl: youtubeUrl.trim(),
         address: address.trim(),
         startTime,
+        entryFee: entryFeeToPayload(entryFee),
         arrivalNotes: arrivalNotes.trim(),
         participants: [],
         hideResultsAfterHalf: hideHalf,
@@ -139,9 +142,11 @@ export default function DashboardTournamentNew(props: { disableCustomTheme?: boo
                 <TournamentVenueFields
                   address={address}
                   startTime={startTime}
+                  entryFee={entryFee}
                   arrivalNotes={arrivalNotes}
                   onAddressChange={setAddress}
                   onStartTimeChange={setStartTime}
+                  onEntryFeeChange={setEntryFee}
                   onArrivalNotesChange={setArrivalNotes}
                   margin="normal"
                 />

@@ -1,5 +1,3 @@
-import { tournamentTabSearch } from './tournamentTabs';
-
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
 
 export type ApplicationRow = {
@@ -115,10 +113,12 @@ export function tournamentIdFromPath(pathname: string): string | null {
   return match ? match[1] : null;
 }
 
-/** Публічні адреси турніру: сторінка (склад, розсадка, ігри) і вкладка подачі заявки на ній. */
-export function tournamentLinks(id: string): { page: string; apply: string } {
-  const page = `/tournaments/${id}`;
-  return { page, apply: `${page}${tournamentTabSearch('apply')}` };
+/**
+ * Публічна адреса турніру. Одна на все: складу, розсадки, ігор і подачі заявки.
+ * Хто може податись, бачить вкладку «Заявка» першою, і вона відкривається сама.
+ */
+export function tournamentPagePath(id: string): string {
+  return `/tournaments/${id}`;
 }
 
 /**
@@ -130,10 +130,10 @@ export function announcementTarget(input: { tournamentId: string; applied: boole
   linkLabel: string;
   text: string;
 } {
-  const links = tournamentLinks(input.tournamentId);
-  if (input.applied) return { to: links.page, linkLabel: 'Перейти', text: '— ви подали заявку' };
-  if (input.isClub) return { to: links.page, linkLabel: 'Перейти', text: '— відкрито реєстрацію' };
-  return { to: links.apply, linkLabel: 'Податись', text: '— відкрито реєстрацію' };
+  const to = tournamentPagePath(input.tournamentId);
+  if (input.applied) return { to, linkLabel: 'Перейти', text: '— ви подали заявку' };
+  if (input.isClub) return { to, linkLabel: 'Перейти', text: '— відкрито реєстрацію' };
+  return { to, linkLabel: 'Податись', text: '— відкрито реєстрацію' };
 }
 
 /** Лічильник запитів: лише останній запуск має право записувати стан. */

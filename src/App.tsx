@@ -23,7 +23,7 @@ import ScoringRules from "./ScoringRules";
 import Rules from "./Rules";
 import ResetPassword from "./ResetPassword";
 import PublicTournamentPage from "./PublicTournamentPage";
-import { tournamentLinks } from "./utils/tournamentApplications";
+import { tournamentPagePath } from "./utils/tournamentApplications";
 import StreamOverlay from "./stream/StreamOverlay";
 import NotFound from "./NotFound";
 
@@ -52,8 +52,7 @@ function TournamentApplicationsRedirect() {
 function TournamentApplyRedirect() {
   const { id } = useParams<{ id: string }>();
   const { hash } = useLocation();
-  const [pathname, search] = tournamentLinks(id ?? '').apply.split('?');
-  return <Navigate replace to={{ pathname, search: `?${search}`, hash }} />;
+  return <Navigate replace to={{ pathname: tournamentPagePath(id ?? ''), hash }} />;
 }
 
 const App = () => {

@@ -30,6 +30,7 @@ import RemoteAvatar from './components/brand/RemoteAvatar';
 import TournamentSeatingTiles from './components/TournamentSeatingTiles';
 import TournamentCheerTab from './components/TournamentCheerTab';
 import TournamentAnnouncement from './components/TournamentAnnouncement';
+import TournamentDetailsCard from './components/TournamentDetailsCard';
 import TournamentApplyPanel from './components/TournamentApplyPanel';
 import TournamentApplicationsPanel from './components/TournamentApplicationsPanel';
 import { useAuth } from './AuthProvider';
@@ -83,6 +84,12 @@ type PublicPayload = {
   clubName: string;
   clubAvatarUrl: string | null;
   publicDescription: string;
+  /** Адреса, час початку, «як потрапити», вхід у $ і посилання на карту; порожні, якщо клуб їх не вказав. */
+  address?: string;
+  startTime?: string;
+  arrivalNotes?: string;
+  entryFee?: number | null;
+  mapsUrl?: string;
   posterUrl: string | null;
   /** Кастомне посилання на YouTube; порожнє → на публічній сторінці використовується канал за замовчуванням */
   youtubeUrl?: string;
@@ -686,16 +693,14 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
 
               <TournamentAnnouncement posterUrl={data.posterUrl ?? null}>
                 <Stack spacing={1.25}>
-                {data.publicDescription?.trim() ? (
-                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5 }}>
-                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
-                      Про турнір
-                    </Typography>
-                    <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>
-                      {data.publicDescription.trim()}
-                    </Typography>
-                  </Paper>
-                ) : null}
+                <TournamentDetailsCard
+                  description={data.publicDescription ?? ''}
+                  address={data.address ?? ''}
+                  mapsUrl={data.mapsUrl ?? ''}
+                  startTime={data.startTime ?? ''}
+                  entryFee={data.entryFee ?? null}
+                  arrivalNotes={data.arrivalNotes ?? ''}
+                />
 
               <Stack
                 direction={{ xs: 'column', sm: 'row' }}

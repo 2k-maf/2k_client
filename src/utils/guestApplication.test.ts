@@ -89,7 +89,7 @@ describe('adoptGuestToken', () => {
 
 describe('guestApplicationLink', () => {
   it('будує приватне посилання з фрагментом', () => {
-    expect(guestApplicationLink('https://x.test', 't1', 'abc')).toBe('https://x.test/tournaments/t1?tab=apply#g=abc');
+    expect(guestApplicationLink('https://x.test', 't1', 'abc')).toBe('https://x.test/tournaments/t1#g=abc');
   });
 });
 

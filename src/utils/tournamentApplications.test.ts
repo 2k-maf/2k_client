@@ -15,7 +15,7 @@ import {
   tournamentHeaderUrl,
   announcementTarget,
   tournamentIdFromPath,
-  tournamentLinks,
+  tournamentPagePath,
   type ApplicationRow,
 } from './tournamentApplications';
 
@@ -222,16 +222,16 @@ describe('tournamentIdFromPath', () => {
   });
 });
 
-describe('tournamentLinks', () => {
-  it('сторінка турніру і вкладка подачі заявки — окремі адреси', () => {
-    expect(tournamentLinks('a1')).toEqual({ page: '/tournaments/a1', apply: '/tournaments/a1?tab=apply' });
+describe('tournamentPagePath', () => {
+  it('одна адреса сторінки турніру, без окремої адреси подачі заявки', () => {
+    expect(tournamentPagePath('a1')).toBe('/tournaments/a1');
   });
 });
 
 describe('announcementTarget', () => {
-  it('ще не подав: афіша з подачею', () => {
+  it('ще не подав: сторінка турніру з підписом «Податись»', () => {
     expect(announcementTarget({ tournamentId: 'a1', applied: false, isClub: false })).toEqual({
-      to: '/tournaments/a1?tab=apply',
+      to: '/tournaments/a1',
       linkLabel: 'Податись',
       text: '— відкрито реєстрацію',
     });
