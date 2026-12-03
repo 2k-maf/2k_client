@@ -29,6 +29,8 @@ import { entryFeeFromApi, entryFeeToPayload } from '../utils/tournamentVenue';
 import TournamentPosterField from '../components/TournamentPosterField';
 import TournamentShareLink from '../components/TournamentShareLink';
 import { mergeParticipantUsers } from '../utils/participantUsers';
+import { createLatestGuard } from '../utils/tournamentApplications';
+import { useAutosave } from '../hooks/useAutosave';
 
 /** Число в моно-шрифті — колонки рейтингу мають вирівнюватись по розряду. */
 const num = (value: any) => (
@@ -54,6 +56,18 @@ const statusUa: Record<string, string> = {
 };
 
 type ClubUser = { _id: string; nickname?: string; name?: string; email?: string };
+
+type ParticipantRow = { u1: ClubUser | null; u2: ClubUser | null };
+
+/** Рядки форми «Учасники» зі слотів турніру; нікнейми беруться з `participantUsers` відповіді. */
+function participantRowsFromTournament(t: any): ParticipantRow[] {
+  const known = mergeParticipantUsers<ClubUser>([], t.participantUsers);
+  const userOf = (id: string): ClubUser => known.find((u) => String(u._id) === id) || { _id: id, nickname: id };
+  return (t.participants || []).map((slot: any) => {
+    const ids = (slot.userIds || []).map(String);
+    return { u1: ids[0] ? userOf(ids[0]) : null, u2: ids[1] ? userOf(ids[1]) : null };
+  });
+}
 
 function tournamentToSettingsSnapshot(t: any) {
   return JSON.stringify({
@@ -95,40 +109,16 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
   const [arrivalNotes, setArrivalNotes] = React.useState('');
   const [hideHalf, setHideHalf] = React.useState(false);
   const [posterBusy, setPosterBusy] = React.useState(false);
-  const [participantRows, setParticipantRows] = React.useState<{ u1: ClubUser | null; u2: ClubUser | null }[]>([]);
-  const [autosaveState, setAutosaveState] = React.useState<'idle' | 'saving' | 'error'>('idle');
+  const [participantRows, setParticipantRows] = React.useState<ParticipantRow[]>([]);
 
-  const lastSentJsonRef = React.useRef('');
-  const loadGenRef = React.useRef(0);
+  // Лічильники запитів: застарілу відповідь не застосовуємо поверх новішої.
+  const [hydrateGuard] = React.useState(createLatestGuard);
+  const [loadGuard] = React.useState(createLatestGuard);
 
   const isClub = user?.authType === 'Клуб';
   const isParticipantViewer = user?.authType === 'Учасник';
   const clubIdStr = user?._id != null ? String((user as any)._id) : '';
   const myUserIdStr = user?._id != null ? String((user as any)._id) : '';
-
-  const refresh = React.useCallback(async () => {
-    if (!id) return;
-    const [{ data: t }, { data: g }, { data: s }] = await Promise.all([
-      axios.get(`/tournament/${id}`),
-      axios.get(`/tournament/${id}/games`),
-      axios.get(`/tournament/${id}/standings`),
-    ]);
-    loadGenRef.current += 1;
-    lastSentJsonRef.current = tournamentToSettingsSnapshot(t);
-    setTournament(t);
-    setGames(g.items || []);
-    setStandings((s.items || []).map((row: any, i: number) => ({ ...row, id: row.userId || i })));
-    setName(t.name || '');
-    setNumGames(t.numGames || 1);
-    setScheduledDate(dateInputValueFromApi(t.scheduledDate));
-    setPublicDescription(t.publicDescription != null ? String(t.publicDescription) : '');
-    setYoutubeUrl(t.youtubeUrl != null ? String(t.youtubeUrl) : '');
-    setAddress(t.address != null ? String(t.address) : '');
-    setStartTime(t.startTime != null ? String(t.startTime) : '');
-    setEntryFee(entryFeeFromApi(t.entryFee));
-    setArrivalNotes(t.arrivalNotes != null ? String(t.arrivalNotes) : '');
-    setHideHalf(Boolean(t.hideResultsAfterHalf));
-  }, [id]);
 
   React.useEffect(() => {
     if (!isClub) return;
@@ -142,51 +132,14 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
     })();
   }, [isClub]);
 
-  React.useEffect(() => {
-    if (!id) return;
-    refresh().catch((e) => {
-      console.error(e);
-      navigate('/profile/tournaments');
-    });
-  }, [id, refresh, navigate]);
-
   const knownUsers = React.useMemo(
     () => mergeParticipantUsers(clubUsers, tournament?.participantUsers),
     [clubUsers, tournament]
   );
 
-  React.useEffect(() => {
-    if (!tournament) return;
-    const parts = tournament.participants || [];
-    setParticipantRows(
-      parts.map((p: any) => {
-        const ids = (p.userIds || []).map(String);
-        const u1 = ids[0]
-          ? knownUsers.find((u) => String(u._id) === ids[0]) || { _id: ids[0], nickname: ids[0] }
-          : null;
-        const u2 = ids[1]
-          ? knownUsers.find((u) => String(u._id) === ids[1]) || { _id: ids[1], nickname: ids[1] }
-          : null;
-        return { u1, u2 };
-      })
-    );
-  }, [tournament, knownUsers]);
-
-  const savePoster = async (request: () => Promise<unknown>) => {
-    setPosterBusy(true);
-    try {
-      await request();
-      await refresh();
-    } catch (e: any) {
-      notify.error(e?.response?.data?.error || 'Не вдалося зберегти афішу');
-    } finally {
-      setPosterBusy(false);
-    }
-  };
-
   const canEdit = isClub && tournament?.clubId === clubIdStr && tournament?.status !== 'completed';
 
-  const buildSettingsPayload = React.useCallback(() => {
+  const settingsPayload = React.useMemo(() => {
     const participants = participantRows
       .filter((r) => r.u1)
       .map((r) => ({
@@ -207,37 +160,96 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
     };
   }, [name, numGames, scheduledDate, publicDescription, youtubeUrl, address, startTime, entryFee, arrivalNotes, hideHalf, participantRows]);
 
-  const settingsPayloadJson = React.useMemo(
-    () => JSON.stringify(buildSettingsPayload()),
-    [buildSettingsPayload]
+  /**
+   * Тихо оновлює дані турніру, що лише читаються (склад, розсадка, нікнейми). Поля форми не чіпає:
+   * відповідь на автозбереження не має затирати те, що користувач уже набрав далі.
+   */
+  const refreshTournament = React.useCallback(async () => {
+    if (!id) return;
+    const ticket = loadGuard.next();
+    const { data } = await axios.get(`/tournament/${id}`);
+    if (loadGuard.isLatest(ticket)) setTournament(data);
+  }, [id, loadGuard]);
+
+  const saveSettings = React.useCallback(
+    async (body: typeof settingsPayload) => {
+      await axios.put(`/club/tournament/${id}`, body);
+      // Оновлення читаних даних не блокує наступне збереження; його помилка не псує вже збережене.
+      refreshTournament().catch((e) => console.error(e));
+    },
+    [id, refreshTournament],
   );
 
+  const autosave = useAutosave({
+    enabled: Boolean(id) && canEdit,
+    value: settingsPayload,
+    save: saveSettings,
+    onError: (e: any) => {
+      console.error(e);
+      notify.error(e?.response?.data?.error || 'Не вдалося зберегти зміни');
+    },
+  });
+
+  /**
+   * Завантажує турнір повністю й заповнює форму з сервера. Лише початкове завантаження і дії,
+   * що міняють турнір на сервері (старт, афіша, розсадка): автозбереження форму не перезаписує.
+   */
+  const refresh = React.useCallback(async () => {
+    if (!id) return;
+    const ticket = hydrateGuard.next();
+    loadGuard.next();
+    const [{ data: t }, { data: g }, { data: s }] = await Promise.all([
+      axios.get(`/tournament/${id}`),
+      axios.get(`/tournament/${id}/games`),
+      axios.get(`/tournament/${id}/standings`),
+    ]);
+    if (!hydrateGuard.isLatest(ticket)) return;
+    autosave.markSaved(tournamentToSettingsSnapshot(t));
+    setTournament(t);
+    setGames(g.items || []);
+    setStandings((s.items || []).map((row: any, i: number) => ({ ...row, id: row.userId || i })));
+    setName(t.name || '');
+    setNumGames(t.numGames || 1);
+    setScheduledDate(dateInputValueFromApi(t.scheduledDate));
+    setPublicDescription(t.publicDescription != null ? String(t.publicDescription) : '');
+    setYoutubeUrl(t.youtubeUrl != null ? String(t.youtubeUrl) : '');
+    setAddress(t.address != null ? String(t.address) : '');
+    setStartTime(t.startTime != null ? String(t.startTime) : '');
+    setEntryFee(entryFeeFromApi(t.entryFee));
+    setArrivalNotes(t.arrivalNotes != null ? String(t.arrivalNotes) : '');
+    setHideHalf(Boolean(t.hideResultsAfterHalf));
+    setParticipantRows(participantRowsFromTournament(t));
+  }, [id, hydrateGuard, loadGuard, autosave.markSaved]);
+
+  /**
+   * Дія, після якої форма перезавантажується з сервера: спершу зберігаємо незбережені правки,
+   * інакше вони б загубилися. Якщо зберегти не вдалося, дію не виконуємо.
+   */
+  const runAndReload = async (action: () => Promise<unknown>): Promise<boolean> => {
+    if (!(await autosave.flush())) return false;
+    await action();
+    await refresh();
+    return true;
+  };
+
   React.useEffect(() => {
-    if (!id || !canEdit) return;
-    if (settingsPayloadJson === lastSentJsonRef.current) {
-      setAutosaveState('idle');
-      return;
+    if (!id) return;
+    refresh().catch((e) => {
+      console.error(e);
+      navigate('/profile/tournaments');
+    });
+  }, [id, refresh, navigate]);
+
+  const savePoster = async (request: () => Promise<unknown>) => {
+    setPosterBusy(true);
+    try {
+      await runAndReload(request);
+    } catch (e: any) {
+      notify.error(e?.response?.data?.error || 'Не вдалося зберегти афішу');
+    } finally {
+      setPosterBusy(false);
     }
-    const gen = loadGenRef.current;
-    const t = window.setTimeout(async () => {
-      if (gen !== loadGenRef.current) return;
-      const body = buildSettingsPayload();
-      const json = JSON.stringify(body);
-      if (json === lastSentJsonRef.current) return;
-      try {
-        setAutosaveState('saving');
-        await axios.put(`/club/tournament/${id}`, body);
-        lastSentJsonRef.current = json;
-        setAutosaveState('idle');
-        await refresh();
-      } catch (e: any) {
-        console.error(e);
-        setAutosaveState('error');
-        notify.error(e?.response?.data?.error || 'Не вдалося зберегти зміни');
-      }
-    }, 750);
-    return () => window.clearTimeout(t);
-  }, [settingsPayloadJson, id, canEdit, buildSettingsPayload, refresh]);
+  };
 
   const nick = (u: ClubUser | null) => u?.nickname || u?.name || u?.email || '';
 
@@ -251,8 +263,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
   const startTournament = async () => {
     if (!id || !isClub) return;
     try {
-      await axios.post(`/club/tournament/${id}/start`);
-      await refresh();
+      await runAndReload(() => axios.post(`/club/tournament/${id}/start`));
     } catch (e: any) {
       notify.error(e?.response?.data?.error || 'Помилка');
     }
@@ -262,8 +273,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
     if (!id || !isClub) return;
     if (!(await confirmAction('Завершити турнір?', 'Завершити'))) return;
     try {
-      await axios.post(`/club/tournament/${id}/complete`);
-      await refresh();
+      await runAndReload(() => axios.post(`/club/tournament/${id}/complete`));
     } catch (e: any) {
       notify.error(e?.response?.data?.error || 'Помилка');
     }
@@ -281,6 +291,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
         userIds: [String(r.u1!._id), ...(r.u2 ? [String(r.u2._id)] : [])],
       }));
     try {
+      if (!(await autosave.flush())) return;
       const { data } = await axios.post<{
         data?: string;
         relaxedConstraints?: boolean;
@@ -428,7 +439,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                   <Stack direction="row" flexWrap="wrap" alignItems="baseline" justifyContent="space-between" gap={1} sx={{ mb: 1 }}>
                     <Typography variant="subtitle1">Налаштування</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {autosaveState === 'saving' ? 'Збереження…' : autosaveState === 'error' ? 'Помилка збереження' : 'Зміни зберігаються автоматично'}
+                      {autosave.state === 'saving' ? 'Збереження…' : autosave.state === 'error' ? 'Помилка збереження' : 'Зміни зберігаються автоматично'}
                     </Typography>
                   </Stack>
                   <Stack spacing={2}>
@@ -497,6 +508,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                           sx={{ minWidth: 200, flex: 1 }}
                           options={clubUsers}
                           getOptionLabel={(o) => nick(o)}
+                          isOptionEqualToValue={(o, v) => String(o._id) === String(v._id)}
                           value={row.u1}
                           onChange={(_, v) => setRowUser(i, 1, v)}
                           renderInput={(params) => <TextField {...params} label={`Гравець 1 (${i + 1})`} />}
@@ -505,6 +517,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                           sx={{ minWidth: 200, flex: 1 }}
                           options={clubUsers}
                           getOptionLabel={(o) => nick(o)}
+                          isOptionEqualToValue={(o, v) => String(o._id) === String(v._id)}
                           value={row.u2}
                           onChange={(_, v) => setRowUser(i, 2, v)}
                           renderInput={(params) => <TextField {...params} label="Партнер (опц.)" />}
