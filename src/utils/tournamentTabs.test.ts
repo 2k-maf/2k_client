@@ -22,7 +22,7 @@ describe('applyTabHiddenReason', () => {
     expect(applyTabHiddenReason({ ...viewer, applicationStatus: 'rejected' })).toBeNull();
   });
   it('заявку схвалено: вкладки немає', () => {
-    expect(applyTabHiddenReason({ ...viewer, applicationStatus: 'approved' })).toBe('approved');
+    expect(applyTabHiddenReason({ ...viewer, applicationStatus: 'approved' })).toBeNull();
   });
   it('набір закрито: вкладки немає', () => {
     expect(applyTabHiddenReason({ ...viewer, tournamentStatus: 'in_progress' })).toBe('closed');
@@ -42,13 +42,18 @@ describe('availableTournamentTabs', () => {
   it('«Заявка» першою, коли доступна', () => {
     expect(availableTournamentTabs(viewer)).toEqual(['apply', 'participants', 'seating', 'results', 'cheer']);
   });
-  it('без «Заявки», коли прихована', () => {
+  it('схвалений гравець бачить «Заявка» з власним статусом і списком', () => {
     expect(availableTournamentTabs({ ...viewer, applicationStatus: 'approved' })).toEqual([
+      'apply',
       'participants',
       'seating',
       'results',
       'cheer',
     ]);
+  });
+  it('без «Заявки» лише після старту турніру або для клубу', () => {
+    expect(availableTournamentTabs({ ...viewer, tournamentStatus: 'in_progress' })).not.toContain('apply');
+    expect(availableTournamentTabs({ ...viewer, isClub: true })).not.toContain('apply');
   });
   it('власник: «Заявки» першою на тій самій сторінці', () => {
     expect(availableTournamentTabs({ ...viewer, isClub: true, isOwner: true })).toEqual([
