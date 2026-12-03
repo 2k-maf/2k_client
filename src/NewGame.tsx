@@ -11,7 +11,7 @@ import { brandColors, brandFonts, fg, withAlpha } from "./theme/brand";
 import CssBaseline from "@mui/material/CssBaseline";
 import TextField from "@mui/material/TextField";
 import ThumbUpIcon from '@mui/icons-material/ThumbUp';
-import HeartBrokenIcon from '@mui/icons-material/HeartBroken';
+import KillTargetIcon from '@mui/icons-material/GpsFixed';
 import LogoutIcon from '@mui/icons-material/Logout';
 import WarningIcon from '@mui/icons-material/Warning';
 import Stack from "@mui/material/Stack";
@@ -39,7 +39,7 @@ import PlayerNickPicker from "./components/PlayerNickPicker";
 import { reseatPlayer } from "./reseatPlayer";
 import { votingFromNominated } from "./stream/activeGameSync";
 import ObsMuteButton, { compactHeaderQuery } from "./stream/ObsMuteButton";
-import { nextSeatMark, seatMark, seatMarkAction } from "./seatMark";
+import { isSeatInactive, nextSeatMark, seatMark, seatMarkAction } from "./seatMark";
 import { useActiveGameSync } from "./stream/useActiveGameSync";
 import { mergeParticipantUsers } from "./utils/participantUsers";
 
@@ -887,11 +887,14 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
     return p && !p.warnings && !p.role && !p.killed;
   });
 
+  /** Стиль клітинок рядка місця: затемнення вибулих з гри і підсвітка при перетягуванні. */
   const seatTone = (seat: number) => {
-    if (!seatDrag || !seat) return {};
-    if (seatDrag.from === seat) return { opacity: 0.4 };
-    if (seatDrag.to !== seatDrag.from && seatDrag.to === seat) return { backgroundColor: '#f3e4dc' };
-    return {};
+    const inactive = seat !== 0 && isSeatInactive(players[seat]?.killed);
+    const dimmed = inactive ? { opacity: 0.45 } : {};
+    if (!seatDrag || !seat) return dimmed;
+    if (seatDrag.from === seat) return { ...dimmed, opacity: 0.4 };
+    if (seatDrag.to !== seatDrag.from && seatDrag.to === seat) return { ...dimmed, backgroundColor: '#f3e4dc' };
+    return dimmed;
   };
 
   const beginSeatDrag = (seat: number, e: React.PointerEvent<HTMLElement>) => {
@@ -1022,7 +1025,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
                   { term: <ThumbUpIcon titleAccess="Голосування" sx={{ fontSize: 16 }} />, text: 'номер гравця — виставити на голосування' },
                   { term: 'Ф', text: 'фоли' },
                   { term: 'Р', text: 'роль; заголовок ховає ролі' },
-                  { term: <HeartBrokenIcon titleAccess="Перший вбитий" sx={{ fontSize: 16 }} />, text: 'перший вбитий, далі в цій колонці — вбитий, потім пішов зі столу' },
+                  { term: <KillTargetIcon titleAccess="Перший вбитий" sx={{ fontSize: 16 }} />, text: 'перший вбитий, далі в цій колонці — вбитий, потім пішов зі столу' },
                 ]}
               />
               {/* Підписи ролей беремо з RolesPoolMap, тож легенда не розійдеться з колонкою «Р». */}
@@ -1193,7 +1196,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
                 </>
                 {
                   n !== 0 && players[n]?.killed === 1 &&
-                    <Grid container columns={12} sx={{p: '.3rem', backgroundColor: fg(0.12)}} size={{xs: 10.75, sm: 11.5, lg: 11.5}}>
+                    <Grid container columns={12} sx={{p: '.3rem', backgroundColor: fg(0.12), ...seatTone(n)}} size={{xs: 10.75, sm: 11.5, lg: 11.5}}>
                       {
                         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
                           const color = players[n].bestTurn?.[i];
@@ -1246,6 +1249,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
                   cursor: n !== 0 ? 'pointer' : 'default',
                   py: '.4rem',
                   fontSize: players[n]?.killed === 1 && !winState ? '0.7rem' : 'inherit',
+                  ...seatTone(n),
                 }} size={{xs: 1.25, sm: 0.5, lg: 0.5}}
                    {...(n !== 0 && cellButton(
                      winState
@@ -1258,11 +1262,11 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
                       ? <span style={{fontSize: '0.7rem', color: players[n].bonusPoints > 0 ? brandColors.positive : brandColors.negative}}>{players[n].bonusPoints > 0 ? '+' : ''}{players[n].bonusPoints}</span>
                       : <ThumbUpIcon sx={{fontSize: '0.9rem', opacity: 0.5}}/>)
                     : n === 0
-                      ? <HeartBrokenIcon/>
+                      ? <KillTargetIcon/>
                       : players[n]?.killed === 1
                         ? `${Object.keys(players[n].bestTurn || {}).length}/5`
                         : players[n]?.killed === 2
-                          ? <HeartBrokenIcon sx={{ fontSize: '0.9rem' }} />
+                          ? <KillTargetIcon sx={{ fontSize: '0.9rem' }} />
                           : players[n]?.killed === 3
                             ? <LogoutIcon sx={{ fontSize: '0.9rem' }} />
                             : ''

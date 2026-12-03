@@ -5,6 +5,11 @@ export function seatMark(value: unknown): SeatMark {
   return value === 1 || value === 2 || value === 3 ? value : 0;
 }
 
+/** Гравець вибув з гри (вбитий, перший вбитий або пішов зі столу): його рядок затемнюється. */
+export function isSeatInactive(value: unknown): boolean {
+  return seatMark(value) !== 0;
+}
+
 /**
  * Той самий стовпчик після першого вбитого не закривається.
  * Порожнє місце без першого вбитого стає ним. Далі клік іде: вбитий → пішов → чисто.
