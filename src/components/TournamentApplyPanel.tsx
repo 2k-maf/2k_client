@@ -43,6 +43,8 @@ type TournamentApplyPanelProps = {
   tournamentId: string;
   /** Статус турніру зі сторінки: подача можлива лише в чернетці. */
   tournamentStatus: string;
+  /** Клуб приймає нові заявки. Призупинений прийом не чіпає вже подані заявки. */
+  applicationsOpen: boolean;
   /** Статус власної заявки змінився (подали, відкликали, завантажили): сторінка вирішує, чи лишати вкладку. */
   onStatusChange: (status: ApplicationStatus | null) => void;
 };
@@ -54,6 +56,7 @@ type TournamentApplyPanelProps = {
 export default function TournamentApplyPanel({
   tournamentId: id,
   tournamentStatus,
+  applicationsOpen,
   onStatusChange,
 }: TournamentApplyPanelProps) {
   const location = useLocation();
@@ -67,6 +70,8 @@ export default function TournamentApplyPanel({
   const [avatarDialogOpen, setAvatarDialogOpen] = React.useState(false);
   const uploadAvatar = useAvatarUpload(false);
   const [busy, setBusy] = React.useState(false);
+  // Клуб міг призупинити прийом, поки сторінка була відкрита: сервер скаже про це відмовою.
+  const [pausedByServer, setPausedByServer] = React.useState(false);
   // Токен гостя живе в стані: `adoptGuestToken` прибирає `#g=` з URL, навіть якщо localStorage недоступний.
   const [guestToken, setGuestToken] = React.useState<string | null>(null);
   const [guestStatus, setGuestStatus] = React.useState<ApplicationStatus | null>(null);
@@ -130,6 +135,7 @@ export default function TournamentApplyPanel({
   React.useEffect(() => {
     // Змінилися id або auth: скидаємо стан, щоб не показувати чужий вид, і скасовуємо запити в польоті.
     setLoadState('loading');
+    setPausedByServer(false);
     setMyStatus(null);
     setGuestToken(null);
     setGuestStatus(null);
@@ -175,6 +181,9 @@ export default function TournamentApplyPanel({
           setAvatarDialogOpen(true);
         } else if (code === 'Already applied') {
           await load();
+        } else if (code === 'APPLICATIONS_CLOSED') {
+          notify.error(guestApplyErrorMessage(code));
+          setPausedByServer(true);
         } else if (code === 'TOURNAMENT_NOT_OPEN') {
           notify.error('Набір закрито: турнір вже почався');
           await load();
@@ -185,7 +194,14 @@ export default function TournamentApplyPanel({
     );
 
   const hasAvatar = Boolean(user?.avatarUrl) && !avatarMissing;
-  const view = resolveApplyView({ authType, hasAvatar, tournamentStatus, myStatus, guestStatus });
+  const view = resolveApplyView({
+    authType,
+    hasAvatar,
+    tournamentStatus,
+    myStatus,
+    guestStatus,
+    applicationsOpen: applicationsOpen && !pausedByServer,
+  });
 
   /** Є аватарка: подаємо заявку. Немає: спершу відкриваємо діалог аватарки. */
   const startApply = () => {
@@ -255,6 +271,7 @@ export default function TournamentApplyPanel({
       async (code) => {
         if (!isCurrent()) return;
         notify.error(guestApplyErrorMessage(code));
+        if (code === 'APPLICATIONS_CLOSED') setPausedByServer(true);
         if (code === 'TOURNAMENT_NOT_OPEN') await load();
       },
     );
@@ -373,6 +390,8 @@ export default function TournamentApplyPanel({
         return (
           <Typography>Набір закрито.</Typography>
         );
+      case 'paused':
+        return <Typography>Прийом заявок тимчасово призупинено. Зазирніть пізніше.</Typography>;
       case 'avatar':
       case 'form':
         return (

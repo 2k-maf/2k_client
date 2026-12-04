@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
+import Switch from '@mui/material/Switch';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import axios from '../axios';
@@ -81,6 +82,7 @@ function tournamentToSettingsSnapshot(t: any) {
     entryFee: entryFeeToPayload(entryFeeFromApi(t.entryFee)),
     arrivalNotes: (t.arrivalNotes != null ? String(t.arrivalNotes) : '').trim(),
     hideResultsAfterHalf: Boolean(t.hideResultsAfterHalf),
+    applicationsOpen: t.applicationsOpen !== false,
     participants: (t.participants || []).map((p: any) => ({
       userIds: (p.userIds || []).map(String),
     })),
@@ -108,6 +110,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
   const [entryFee, setEntryFee] = React.useState('');
   const [arrivalNotes, setArrivalNotes] = React.useState('');
   const [hideHalf, setHideHalf] = React.useState(false);
+  const [applicationsOpen, setApplicationsOpen] = React.useState(true);
   const [posterBusy, setPosterBusy] = React.useState(false);
   const [participantRows, setParticipantRows] = React.useState<ParticipantRow[]>([]);
 
@@ -156,9 +159,10 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
       entryFee: entryFeeToPayload(entryFee),
       arrivalNotes: arrivalNotes.trim(),
       hideResultsAfterHalf: hideHalf,
+      applicationsOpen,
       participants,
     };
-  }, [name, numGames, scheduledDate, publicDescription, youtubeUrl, address, startTime, entryFee, arrivalNotes, hideHalf, participantRows]);
+  }, [name, numGames, scheduledDate, publicDescription, youtubeUrl, address, startTime, entryFee, arrivalNotes, hideHalf, applicationsOpen, participantRows]);
 
   /**
    * Тихо оновлює дані турніру, що лише читаються (склад, розсадка, нікнейми). Поля форми не чіпає:
@@ -218,6 +222,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
     setEntryFee(entryFeeFromApi(t.entryFee));
     setArrivalNotes(t.arrivalNotes != null ? String(t.arrivalNotes) : '');
     setHideHalf(Boolean(t.hideResultsAfterHalf));
+    setApplicationsOpen(t.applicationsOpen !== false);
     setParticipantRows(participantRowsFromTournament(t));
   }, [id, hydrateGuard, loadGuard, autosave.markSaved]);
 
@@ -501,6 +506,20 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                       control={<Checkbox checked={hideHalf} onChange={(e) => setHideHalf(e.target.checked)} />}
                       label="Приховувати результати після 50% до завершення турніру"
                     />
+                    {tournament?.status === 'draft' && (
+                      <Box>
+                        <FormControlLabel
+                          control={
+                            <Switch checked={applicationsOpen} onChange={(e) => setApplicationsOpen(e.target.checked)} />
+                          }
+                          label={applicationsOpen ? 'Прийом заявок відкрито' : 'Прийом заявок призупинено'}
+                        />
+                        <Typography variant="caption" color="text.secondary" component="p">
+                          Нові заявки не приймаються, поки прийом призупинено. Вже подані заявки лишаються, їх можна
+                          схвалювати і відкликати.
+                        </Typography>
+                      </Box>
+                    )}
                     <Typography variant="subtitle2">Учасники (до 10; для розсадки потрібно 10)</Typography>
                     {participantRows.map((row, i) => (
                       <Stack key={i} direction="row" spacing={1} alignItems="center" flexWrap="wrap">

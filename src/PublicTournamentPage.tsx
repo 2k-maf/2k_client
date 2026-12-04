@@ -77,6 +77,8 @@ type PublicPayload = {
   numGames: number;
   scheduledDate: string | null;
   status: string;
+  /** Клуб приймає нові заявки; відсутнє поле означає відкритий прийом. */
+  applicationsOpen?: boolean;
   /** Доки турнір не завершено — у рейтингу лише перші floor(numGames/2) ігор */
   hideResultsAfterHalf?: boolean;
   clubId: string | null;
@@ -934,6 +936,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                       <TournamentApplyPanel
                         tournamentId={id}
                         tournamentStatus={data.status}
+                        applicationsOpen={data.applicationsOpen !== false}
                         onStatusChange={setApplicationStatus}
                       />
                     </Box>

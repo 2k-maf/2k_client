@@ -90,9 +90,16 @@ async function flush() {
   }
 }
 
-async function mount(tournamentStatus = 'draft') {
+async function mount(tournamentStatus = 'draft', applicationsOpen = true) {
   await act(async () => {
-    root.render(<TournamentApplyPanel tournamentId="t1" tournamentStatus={tournamentStatus} onStatusChange={() => {}} />);
+    root.render(
+      <TournamentApplyPanel
+        tournamentId="t1"
+        tournamentStatus={tournamentStatus}
+        applicationsOpen={applicationsOpen}
+        onStatusChange={() => {}}
+      />,
+    );
   });
   await flush();
 }
@@ -234,5 +241,54 @@ describe('після «Увійти і прийняти участь»', () => {
 
     expect(applyCalls()).toHaveLength(0);
     expect(consumeApplyIntent('t1')).toBe(false);
+  });
+});
+
+describe('призупинений прийом заявок', () => {
+  const PAUSED_TEXT = 'Прийом заявок тимчасово призупинено';
+
+  it('гравець бачить повідомлення замість кнопки подачі', async () => {
+    await mount('draft', false);
+
+    expect(host.textContent).toContain(PAUSED_TEXT);
+    expect(buttonByText('Прийняти участь')).toBeUndefined();
+  });
+
+  it('гість бачить повідомлення замість входу і форми', async () => {
+    state.user = null;
+    await mount('draft', false);
+
+    expect(host.textContent).toContain(PAUSED_TEXT);
+    expect(buttonByText('Увійти і прийняти участь')).toBeUndefined();
+    expect(host.textContent).not.toContain('податись без акаунта');
+  });
+
+  it('намір подати заявку скидається і заявка не подається', async () => {
+    rememberApplyIntent('t1');
+    await mount('draft', false);
+
+    expect(applyCalls()).toHaveLength(0);
+    expect(consumeApplyIntent('t1')).toBe(false);
+  });
+
+  it('вже подану заявку видно, і її можна відкликати', async () => {
+    mocked.get.mockResolvedValue({ data: { status: 'pending' } });
+    mocked.delete.mockResolvedValue({ data: {} });
+    await mount('draft', false);
+
+    expect(host.textContent).toContain('Заявку подано');
+    expect(host.textContent).not.toContain(PAUSED_TEXT);
+    await click(host.querySelector('button[aria-label="Відкликати заявку"]') as HTMLElement);
+    expect(mocked.delete).toHaveBeenCalledWith('/tournament/t1/apply');
+  });
+
+  it('якщо клуб призупинив прийом, поки сторінка була відкрита, відмова сервера показує паузу', async () => {
+    mocked.post.mockRejectedValue({ response: { data: { error: 'APPLICATIONS_CLOSED' } } });
+    await mount();
+
+    await click(buttonByText('Прийняти участь'));
+
+    expect(host.textContent).toContain(PAUSED_TEXT);
+    expect(buttonByText('Прийняти участь')).toBeUndefined();
   });
 });

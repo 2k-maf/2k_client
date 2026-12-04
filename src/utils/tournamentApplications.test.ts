@@ -89,6 +89,32 @@ describe('resolveApplyView', () => {
   it('guestStatus ігнорується для авторизованих', () => {
     expect(resolveApplyView({ ...base, guestStatus: 'pending' })).toBe('form');
   });
+
+  describe('прийом заявок призупинено', () => {
+    const paused = { ...base, applicationsOpen: false };
+
+    it('paused: гравець і гість без заявки', () => {
+      expect(resolveApplyView(paused)).toBe('paused');
+      expect(resolveApplyView({ ...paused, hasAvatar: false })).toBe('paused');
+      expect(resolveApplyView({ ...paused, authType: undefined })).toBe('paused');
+    });
+
+    it('вже подані заявки лишаються видимими', () => {
+      expect(resolveApplyView({ ...paused, myStatus: 'pending' })).toBe('submitted');
+      expect(resolveApplyView({ ...paused, authType: undefined, guestStatus: 'pending' })).toBe('guestSubmitted');
+    });
+
+    it('closed і club мають пріоритет над паузою', () => {
+      expect(resolveApplyView({ ...paused, tournamentStatus: 'started' })).toBe('closed');
+      expect(resolveApplyView({ ...paused, authType: undefined, tournamentStatus: 'started' })).toBe('closed');
+      expect(resolveApplyView({ ...paused, authType: 'Клуб' })).toBe('club');
+    });
+
+    it('applicationsOpen: true чи відсутнє поле — прийом відкритий', () => {
+      expect(resolveApplyView({ ...base, applicationsOpen: true })).toBe('form');
+      expect(resolveApplyView({ ...base, applicationsOpen: undefined })).toBe('form');
+    });
+  });
 });
 
 const userRow: ApplicationRow = {
@@ -245,6 +271,18 @@ describe('announcementTarget', () => {
   });
   it('клуб заявок не подає: сторінка турніру', () => {
     expect(announcementTarget({ tournamentId: 'a1', applied: false, isClub: true }).to).toBe('/tournaments/a1');
+  });
+  it('прийом призупинено: без заклику податись', () => {
+    expect(announcementTarget({ tournamentId: 'a1', applied: false, isClub: false, applicationsOpen: false })).toEqual({
+      to: '/tournaments/a1',
+      linkLabel: 'Перейти',
+      text: '— прийом заявок призупинено',
+    });
+  });
+  it('прийом призупинено: хто подав заявку, бачить свій текст', () => {
+    expect(announcementTarget({ tournamentId: 'a1', applied: true, isClub: false, applicationsOpen: false }).text).toBe(
+      '— ви подали заявку',
+    );
   });
 });
 

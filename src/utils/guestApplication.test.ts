@@ -151,6 +151,7 @@ describe('guestApplyErrorMessage', () => {
   it.each([
     ['ALREADY_APPLIED', 'Заявку з цим контактом уже подано'],
     ['TOURNAMENT_NOT_OPEN', 'Набір закрито: турнір вже почався'],
+    ['APPLICATIONS_CLOSED', 'Прийом заявок призупинено'],
     ['APPLICATIONS_FULL', 'Заявок забагато. Спробуйте пізніше'],
     ['TOO_MANY_REQUESTS', 'Забагато спроб. Спробуйте за годину'],
     ['AVATAR_REQUIRED', 'Додайте аватарку'],

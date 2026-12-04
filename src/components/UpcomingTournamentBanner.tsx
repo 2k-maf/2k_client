@@ -26,6 +26,7 @@ type UpcomingItem = {
   id: string;
   name: string;
   status?: string;
+  applicationsOpen?: boolean;
 };
 
 type RecentCompletedBanner = {
@@ -173,7 +174,12 @@ export default function UpcomingTournamentBanner() {
   }, [visible]);
 
   if (tournament && showUpcoming) {
-    const target = announcementTarget({ tournamentId: tournament.id, applied, isClub });
+    const target = announcementTarget({
+      tournamentId: tournament.id,
+      applied,
+      isClub,
+      applicationsOpen: tournament.applicationsOpen,
+    });
     return (
       <Box role="status" aria-live="polite" data-tournament-banner sx={bannerShellSx}>
         <Stack direction="row" alignItems="center" spacing={1} sx={stackPaddingSx}>

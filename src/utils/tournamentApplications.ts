@@ -54,7 +54,7 @@ export function applicationDecisionUrl(tournamentId: string, row: ApplicationRow
     : `/club/tournament/${tournamentId}/applications/${row.userId}`;
 }
 
-export type ApplyView = 'guest' | 'guestSubmitted' | 'club' | 'closed' | 'avatar' | 'form' | 'submitted';
+export type ApplyView = 'guest' | 'guestSubmitted' | 'club' | 'closed' | 'paused' | 'avatar' | 'form' | 'submitted';
 
 export function resolveApplyView(input: {
   authType: 'Клуб' | 'Учасник' | undefined;
@@ -62,14 +62,19 @@ export function resolveApplyView(input: {
   tournamentStatus: string;
   myStatus: ApplicationStatus | null;
   guestStatus?: ApplicationStatus | null;
+  /** Клуб призупинив прийом нових заявок. Типово відкритий. */
+  applicationsOpen?: boolean;
 }): ApplyView {
+  const paused = input.applicationsOpen === false;
   if (!input.authType) {
     if (input.guestStatus) return 'guestSubmitted';
-    return input.tournamentStatus !== 'draft' ? 'closed' : 'guest';
+    if (input.tournamentStatus !== 'draft') return 'closed';
+    return paused ? 'paused' : 'guest';
   }
   if (input.authType === 'Клуб') return 'club';
   if (input.myStatus) return 'submitted';
   if (input.tournamentStatus !== 'draft') return 'closed';
+  if (paused) return 'paused';
   if (!input.hasAvatar) return 'avatar';
   return 'form';
 }
@@ -125,7 +130,13 @@ export function tournamentPagePath(id: string): string {
  * Куди веде плашка анонсу. Хто вже подав заявку (або клуб, що заявок не подає),
  * йде на сторінку турніру; решта — на афішу з подачею.
  */
-export function announcementTarget(input: { tournamentId: string; applied: boolean; isClub: boolean }): {
+export function announcementTarget(input: {
+  tournamentId: string;
+  applied: boolean;
+  isClub: boolean;
+  /** Клуб призупинив прийом нових заявок. Типово відкритий. */
+  applicationsOpen?: boolean;
+}): {
   to: string;
   linkLabel: string;
   text: string;
@@ -133,6 +144,7 @@ export function announcementTarget(input: { tournamentId: string; applied: boole
   const to = tournamentPagePath(input.tournamentId);
   if (input.applied) return { to, linkLabel: 'Перейти', text: '— ви подали заявку' };
   if (input.isClub) return { to, linkLabel: 'Перейти', text: '— відкрито реєстрацію' };
+  if (input.applicationsOpen === false) return { to, linkLabel: 'Перейти', text: '— прийом заявок призупинено' };
   return { to, linkLabel: 'Податись', text: '— відкрито реєстрацію' };
 }
 
