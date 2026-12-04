@@ -1194,30 +1194,6 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
                           {n === 0 ? 'Р' : hideRoles ? '?' : `${RolesPoolMap[Number(players[n].role)] ?? ''} `}
                         </Grid>
                 </>
-                {
-                  n !== 0 && players[n]?.killed === 1 &&
-                    <Grid container columns={12} sx={{p: '.3rem', backgroundColor: fg(0.12), ...seatTone(n)}} size={{xs: 10.75, sm: 11.5, lg: 11.5}}>
-                      {
-                        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
-                          const color = players[n].bestTurn?.[i];
-                          return <Grid key={i} sx={{
-                            // Чорна й червона — кольори карт гри, а не теми. Червона — акцент бренду.
-                            backgroundColor: color === 'black' ? '#000'
-                              : color === 'red' ? brandColors.accent
-                              : 'transparent',
-                            color: color ? '#fff' : 'inherit',
-                            ...touchTargetSx,
-                            borderColor: `${fg(0.3)} !important`,
-                            borderRight: 'var(--Grid-borderWidth) solid',
-                            cursor: 'pointer',
-                            fontWeight: color ? 700 : 400,
-                          }} size={{xs: 12 / 10}} {...cellButton(`Кращий хід гравця ${n}: місце ${i}`, () => supportFive(n, i))}>
-                            {i}
-                          </Grid>
-                        })
-                      }
-                    </Grid>
-                }
                 {canReorderSeats ? (
                   <Grid
                     data-seat-body={n ? '1' : undefined}
@@ -1273,6 +1249,30 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
                   }
                 </Grid>
                 )}
+                {
+                  n !== 0 && players[n]?.killed === 1 &&
+                    <Grid container columns={12} sx={{p: '.3rem', backgroundColor: fg(0.12), ...seatTone(n)}} size={{xs: 10.75, sm: 11.5, lg: 11.5}}>
+                      {
+                        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
+                          const color = players[n].bestTurn?.[i];
+                          return <Grid key={i} sx={{
+                            // Чорна й червона — кольори карт гри, а не теми. Червона — акцент бренду.
+                            backgroundColor: color === 'black' ? '#000'
+                              : color === 'red' ? brandColors.accent
+                              : 'transparent',
+                            color: color ? '#fff' : 'inherit',
+                            ...touchTargetSx,
+                            borderColor: `${fg(0.3)} !important`,
+                            borderRight: 'var(--Grid-borderWidth) solid',
+                            cursor: 'pointer',
+                            fontWeight: color ? 700 : 400,
+                          }} size={{xs: 12 / 10}} {...cellButton(`Кращий хід гравця ${n}: місце ${i}`, () => supportFive(n, i))}>
+                            {i}
+                          </Grid>
+                        })
+                      }
+                    </Grid>
+                }
               </React.Fragment>
             ))
           }
