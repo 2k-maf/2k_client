@@ -927,7 +927,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
 
                   {contentTab === 'applications' && id ? (
                     <Box sx={{ pt: 1 }}>
-                      <TournamentApplicationsPanel tournamentId={id} />
+                      <TournamentApplicationsPanel tournamentId={id} applicationsOpen={data.applicationsOpen !== false} />
                     </Box>
                   ) : null}
 

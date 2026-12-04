@@ -9,6 +9,7 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import RemoteAvatar from './brand/RemoteAvatar';
+import ApplicationsPausedNotice from './ApplicationsPausedNotice';
 import axios from '../axios';
 import {
   APPLICATION_STATUS_UA,
@@ -51,9 +52,12 @@ type ApplicationsPayload = { items: ApplicationRow[]; capacity: number; approved
 export default function TournamentApplicationsSummary({
   tournamentId,
   reloadKey,
+  applicationsOpen = true,
 }: {
   tournamentId: string;
   reloadKey?: string;
+  /** Призупинений прийом показуємо над списком. */
+  applicationsOpen?: boolean;
 }) {
   const [items, setItems] = React.useState<ApplicationRow[] | null>(null);
 
@@ -77,6 +81,7 @@ export default function TournamentApplicationsSummary({
 
   return (
     <Stack spacing={0.75}>
+      {applicationsOpen ? null : <ApplicationsPausedNotice />}
       <Typography variant="body2" color="text.secondary">
         Подані заявки: {items.length}
       </Typography>

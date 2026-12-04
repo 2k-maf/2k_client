@@ -194,13 +194,14 @@ export default function TournamentApplyPanel({
     );
 
   const hasAvatar = Boolean(user?.avatarUrl) && !avatarMissing;
+  const acceptingApplications = applicationsOpen && !pausedByServer;
   const view = resolveApplyView({
     authType,
     hasAvatar,
     tournamentStatus,
     myStatus,
     guestStatus,
-    applicationsOpen: applicationsOpen && !pausedByServer,
+    applicationsOpen: acceptingApplications,
   });
 
   /** Є аватарка: подаємо заявку. Немає: спершу відкриваємо діалог аватарки. */
@@ -414,7 +415,11 @@ export default function TournamentApplyPanel({
   return (
     <Stack spacing={2}>
       {renderBody()}
-      <TournamentApplicationsSummary tournamentId={id} reloadKey={`${myStatus}|${guestStatus}`} />
+      <TournamentApplicationsSummary
+        tournamentId={id}
+        reloadKey={`${myStatus}|${guestStatus}`}
+        applicationsOpen={acceptingApplications}
+      />
       <AvatarCropDialog
         open={avatarDialogOpen}
         onClose={() => setAvatarDialogOpen(false)}

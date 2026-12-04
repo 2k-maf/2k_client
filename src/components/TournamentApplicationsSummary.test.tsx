@@ -79,6 +79,22 @@ describe('TournamentApplicationsSummary', () => {
     expect(labels()).not.toContain('Схвалено');
   });
 
+  it('призупинений прийом показує статус над списком', async () => {
+    await act(async () => {
+      root.render(<TournamentApplicationsSummary tournamentId="t1" applicationsOpen={false} />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(host.textContent).toContain('Прийом заявок призупинено');
+    expect(host.textContent).toContain('Подані заявки: 3');
+  });
+
+  it('відкритий прийом статусу не показує', async () => {
+    await render();
+    expect(host.textContent).not.toContain('Прийом заявок призупинено');
+  });
+
   it('на мобільному статус — кольорова іконка: зелений чек, сірий на розгляді, червоний відхилено', async () => {
     state.compact = true;
     await render();
