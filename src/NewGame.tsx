@@ -299,7 +299,8 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
 
   const [players, _setPlayers] = React.useState(saved?.players || createInitialPlayers());
   const setPlayers = (item: any) => _setPlayers(() => item);
-  const adoptLiveGame = useActiveGameSync(isRatingGame && !isEditingRatingGame, players, activeVoting);
+  const isLiveTournamentGame = isTournamentGame && !readOnlyTournament && !editingSavedTournamentGame && !tournamentHidden;
+  const adoptLiveGame = useActiveGameSync((isRatingGame && !isEditingRatingGame) || isLiveTournamentGame, players, activeVoting);
   const sheetRef = React.useRef<HTMLDivElement>(null);
   const flyFromRef = React.useRef<Map<string, number> | null>(null);
   const [seatDrag, setSeatDrag] = React.useState<SeatDrag | null>(null);
@@ -426,14 +427,24 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
     }
   };
 
-  /** Підтвердження + очищення localStorage; для рейтингової гри знову тягнемо діючу гру вечора. */
+  /** Підтвердження + очищення localStorage; для рейтингової гри тягнемо діючу гру вечора, для турніру — розсадку гри. */
   const resetFormWithConfirm = async () => {
     if (readOnlyTournament || tournamentHidden || !formCanReset) return;
     if (!(await confirmAction('Скинути форму? Локальний кеш гри в браузері буде очищено.', 'Скинути'))) {
       return;
     }
     resetGame();
-    if (isRatingGame) await reloadLiveGame();
+    if (isRatingGame) {
+      await reloadLiveGame();
+    } else if (isTournamentGame && tournamentId && gameIndexStr) {
+      try {
+        const { data: tour } = await axios.get(`/tournament/${tournamentId}`);
+        const seatMap = tour.seatingByGame?.[String(Number(gameIndexStr))];
+        applySeatingFromTournament(seatMap, clubUsers, setPlayers);
+      } catch (e) {
+        console.error('Failed to reload tournament seating', e);
+      }
+    }
   };
 
   const setPlayerNickname = (n: number, title: string, id: string) => {
@@ -787,6 +798,16 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
             return;
           }
 
+          const adoptTournamentLive = async () => {
+            try {
+              const { data: live } = await axios.get('/club/active-rating-game');
+              const expectedSeatingId = `tournament:${tournamentId}:${idx}`;
+              if (live?.seatingId === expectedSeatingId) adoptLiveGame(expectedSeatingId);
+            } catch (e) {
+              console.error('Failed to load active tournament game', e);
+            }
+          };
+
           const draft = tournamentStorageKey ? loadTournamentDraft(tournamentStorageKey) : null;
           if (draft?.players) {
             setPlayers(draft.players);
@@ -794,6 +815,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
             if (draft.activeVoting !== undefined) setActiveVoting(draft.activeVoting);
             if (draft.winState) setWinState(draft.winState);
             if (draft.hideRoles !== undefined) setHideRoles(draft.hideRoles);
+            await adoptTournamentLive();
             return;
           }
 
@@ -805,6 +827,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
           setBonusPlayerN(0);
           const seatMap = tour.seatingByGame?.[String(idx)];
           applySeatingFromTournament(seatMap, members, setPlayers);
+          await adoptTournamentLive();
           return;
         }
 
@@ -879,7 +902,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
   }, [players]);
 
   /** Скидання форми є не в усіх режимах: перегляд турніру і редагування збереженої гри його не мають. */
-  const showResetButton = !readOnlyTournament && !tournamentHidden && !isEditingRatingGame;
+  const showResetButton = !readOnlyTournament && !tournamentHidden && !editingSaved;
 
   /** Поки немає ролей, фолів і першого вбитого — останню колонку замінює обмін місцями. */
   const canReorderSeats = !readOnlyTournament && !tournamentHidden && !winState && SEATS.every((s) => {
@@ -974,7 +997,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
             </Typography>
             {editingSavedTournamentGame && !readOnlyTournament ? (
               <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5, maxWidth: 520, mx: 'auto' }}>
-                Поки турнір не завершено, можна змінити цю гру та натиснути «Зберегти гру» — оновиться рейтинг турніру.
+                Поки турнір не завершено, можна змінити цю гру та натиснути «Зберегти зміни» — оновиться рейтинг турніру.
               </Typography>
             ) : null}
           </Box>
@@ -1251,7 +1274,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
                 )}
                 {
                   n !== 0 && players[n]?.killed === 1 &&
-                    <Grid container columns={12} sx={{p: '.3rem', backgroundColor: fg(0.12), ...seatTone(n)}} size={{xs: 10.75, sm: 11.5, lg: 11.5}}>
+                    <Grid container columns={12} sx={{p: '.3rem', backgroundColor: fg(0.12), ...seatTone(n)}} size={12}>
                       {
                         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => {
                           const color = players[n].bestTurn?.[i];

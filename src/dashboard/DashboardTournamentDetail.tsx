@@ -48,6 +48,7 @@ const STANDINGS_COLUMNS: BrandColumn<any>[] = [
   { key: 'bonusSum', header: 'ДБ', width: '78px', align: 'right', render: (r) => num(r.bonusSum) },
   { key: 'total', header: 'ВСЬОГО', width: '90px', align: 'right', render: (r) => num(r.total) },
   { key: 'gamesPlayed', header: 'ІГОР', width: '78px', align: 'right', render: (r) => num(r.gamesPlayed) },
+  { key: 'foulCount', header: 'ФОЛ', width: '72px', align: 'right', render: (r) => num(r.foulCount) },
 ];
 
 const statusUa: Record<string, string> = {
@@ -525,7 +526,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                       <Stack key={i} direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                         <Autocomplete
                           sx={{ minWidth: 200, flex: 1 }}
-                          options={clubUsers}
+                          options={knownUsers}
                           getOptionLabel={(o) => nick(o)}
                           isOptionEqualToValue={(o, v) => String(o._id) === String(v._id)}
                           value={row.u1}
@@ -534,7 +535,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                         />
                         <Autocomplete
                           sx={{ minWidth: 200, flex: 1 }}
-                          options={clubUsers}
+                          options={knownUsers}
                           getOptionLabel={(o) => nick(o)}
                           isOptionEqualToValue={(o, v) => String(o._id) === String(v._id)}
                           value={row.u2}

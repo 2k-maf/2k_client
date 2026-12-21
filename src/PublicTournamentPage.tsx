@@ -69,6 +69,7 @@ type PublicStandingRow = {
   bonusSum: number;
   total: number;
   gamesPlayed: number;
+  foulCount: number;
 };
 
 type PublicPayload = {
@@ -431,6 +432,14 @@ const standingsColumns: GridColDef<PublicStandingRow>[] = [
   {
     field: 'gamesPlayed',
     headerName: 'Ігор',
+    type: 'number',
+    width: 64,
+    headerAlign: 'right',
+    align: 'right',
+  },
+  {
+    field: 'foulCount',
+    headerName: 'Фол',
     type: 'number',
     width: 64,
     headerAlign: 'right',
