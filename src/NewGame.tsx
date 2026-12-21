@@ -111,11 +111,11 @@ const STORAGE_KEY = 'ratingGameState';
 
 const BONUS_RATING_WIN = [0.3, 0.4, 0.5];
 const BONUS_RATING_LOSS = [0.1, 0.2, 0.3];
-const BONUS_TOURNAMENT_WIN = [0.4, 0.5, 0.6, 0.7, 0.8];
-/** Програвша команда в турнірі — максимум +0.5 */
-const BONUS_TOURNAMENT_LOSS = [0.2, 0.3, 0.4, 0.5];
-const PENALTY_TOURNAMENT_WIN = [-0.4, -0.5, -0.6, -0.7, -0.8];
-const PENALTY_TOURNAMENT_LOSS = [-0.2, -0.3, -0.4, -0.5];
+/** Турнір: ДБ і штрафи такої самої шкали, як у рейтингу (штраф — той самий модуль, з мінусом). */
+const BONUS_TOURNAMENT_WIN = BONUS_RATING_WIN;
+const BONUS_TOURNAMENT_LOSS = BONUS_RATING_LOSS;
+const PENALTY_TOURNAMENT_WIN = BONUS_RATING_WIN.map((v) => -v);
+const PENALTY_TOURNAMENT_LOSS = BONUS_RATING_LOSS.map((v) => -v);
 
 const loadSavedState = () => {
   try {
