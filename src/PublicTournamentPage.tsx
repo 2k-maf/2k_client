@@ -469,9 +469,10 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
   const { status: applicationStatus, setStatus: setApplicationStatus } = useMyApplicationStatus(id);
   const isOwner =
     user?.authType === 'Клуб' && data?.clubId != null && user._id != null && String(user._id) === String(data.clubId);
+  const participantCount = data?.participantSlots?.length ?? 0;
   const viewer = React.useMemo(
-    () => ({ tournamentStatus: data?.status ?? '', applicationStatus, isClub, isOwner }),
-    [data?.status, applicationStatus, isClub, isOwner],
+    () => ({ tournamentStatus: data?.status ?? '', applicationStatus, isClub, isOwner, participantCount }),
+    [data?.status, applicationStatus, isClub, isOwner, participantCount],
   );
   const applyHidden = data ? applyTabHiddenReason(viewer) : null;
   const availableTabs = React.useMemo(() => availableTournamentTabs(viewer), [viewer]);

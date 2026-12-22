@@ -9,6 +9,7 @@ export const APPLY_TAB_HIDDEN_MESSAGE: Record<ApplyTabHiddenReason, string> = {
 };
 
 const BASE_TABS: TournamentTabKey[] = ['participants', 'seating', 'results', 'cheer'];
+const FULL_ROSTER_COUNT = 10;
 
 /**
  * Вкладка «Заявка» потрібна, поки триває набір: там можна подати, відкликати заявку й бачити список заявок.
@@ -25,16 +26,21 @@ export function applyTabHiddenReason(input: {
   return null;
 }
 
-/** Вкладки в порядку показу: «Заявка» першою, коли доступна, і тоді вона відкривається за замовчуванням. */
 /**
- * Вкладки в порядку показу. «Заявка» перша, поки відвідувач може податись.
- * Клуб-власник замість неї бачить «Заявки»: той самий список, що був окремою сторінкою, і вона перша.
+ * Вкладки в порядку показу. «Заявка» (або «Заявки» для власника) перша, поки
+ * йде набір і ще не зібрано 10 учасників; коли 10 учасників уже є — в кінці.
  */
 export function availableTournamentTabs(
-  input: Parameters<typeof applyTabHiddenReason>[0] & { isOwner: boolean },
+  input: Parameters<typeof applyTabHiddenReason>[0] & { isOwner: boolean; participantCount?: number },
 ): TournamentTabKey[] {
-  const tabs: TournamentTabKey[] = applyTabHiddenReason(input) ? [...BASE_TABS] : ['apply', ...BASE_TABS];
-  return input.isOwner ? ['applications', ...tabs] : tabs;
+  const rosterFull = (input.participantCount ?? 0) >= FULL_ROSTER_COUNT;
+  const applicationTab: TournamentTabKey | null = input.isOwner
+    ? 'applications'
+    : applyTabHiddenReason(input)
+      ? null
+      : 'apply';
+  if (!applicationTab) return [...BASE_TABS];
+  return rosterFull ? [...BASE_TABS, applicationTab] : [applicationTab, ...BASE_TABS];
 }
 
 /** Вкладка з параметра `?tab=`. Невідома або недоступна відкриває першу доступну. */

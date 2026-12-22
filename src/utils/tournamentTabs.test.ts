@@ -64,6 +64,25 @@ describe('availableTournamentTabs', () => {
       'cheer',
     ]);
   });
+  it('коли зібрано 10 учасників, «Заявка» переноситься на останнє місце', () => {
+    expect(availableTournamentTabs({ ...viewer, participantCount: 9 })[0]).toBe('apply');
+    expect(availableTournamentTabs({ ...viewer, participantCount: 10 })).toEqual([
+      'participants',
+      'seating',
+      'results',
+      'cheer',
+      'apply',
+    ]);
+  });
+  it('коли зібрано 10 учасників, у власника «Заявки» теж на останньому місці', () => {
+    expect(availableTournamentTabs({ ...viewer, isClub: true, isOwner: true, participantCount: 10 })).toEqual([
+      'participants',
+      'seating',
+      'results',
+      'cheer',
+      'applications',
+    ]);
+  });
 });
 
 describe('resolveTournamentTab', () => {
