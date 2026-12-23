@@ -185,8 +185,15 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
     [id, refreshTournament],
   );
 
+  const maxSavedGameIndex = React.useMemo(
+    () => games.reduce((max, g) => Math.max(max, Number(g.gameIndex) || 0), Number(tournament?.gamesSaved) || 0),
+    [games, tournament?.gamesSaved],
+  );
+  const minNumGames = Math.max(1, maxSavedGameIndex);
+  const isNumGamesValid = Number.isInteger(numGames) && numGames >= minNumGames;
+
   const autosave = useAutosave({
-    enabled: Boolean(id) && canEdit,
+    enabled: Boolean(id) && canEdit && isNumGamesValid,
     value: settingsPayload,
     save: saveSettings,
     onError: (e: any) => {
@@ -453,9 +460,17 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                     <TextField
                       label="Кількість ігор"
                       type="number"
-                      inputProps={{ min: 1 }}
+                      inputProps={{ min: minNumGames }}
                       value={numGames}
                       onChange={(e) => setNumGames(Number(e.target.value))}
+                      error={!isNumGamesValid}
+                      helperText={
+                        !isNumGamesValid
+                          ? `Мінімум ${minNumGames} (вже збережено ігор: ${tournament?.gamesSaved ?? 0})`
+                          : tournament?.status === 'in_progress'
+                            ? `Можна змінювати під час турніру (мінімум ${minNumGames})`
+                            : undefined
+                      }
                       fullWidth
                     />
                     <TextField
