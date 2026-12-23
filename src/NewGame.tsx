@@ -498,9 +498,11 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
     return winState === 'mafia' ? [1, 2, 3].includes(role) : [0, 4].includes(role);
   };
 
-  /** Турнір: програвша команда — бонус не більше 0.5 (після зміни переможця / старої чернетки). */
+  /** Турнір: після зміни переможця або старої чернетки скидаємо бонуси/штрафи, що виходять за межі команди. */
   useEffect(() => {
     if (!isTournamentGame || !winState || readOnlyTournament) return;
+    const maxWin = Math.max(...BONUS_TOURNAMENT_WIN);
+    const maxLoss = Math.max(...BONUS_TOURNAMENT_LOSS);
     _setPlayers((prev: Record<number, any>) => {
       let changed = false;
       const out = { ...prev };
@@ -510,7 +512,8 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
         const role = out[n]?.role;
         const won = winState === 'mafia' ? [1, 2, 3].includes(role) : [0, 4].includes(role);
         const bp = Number(out[n]?.bonusPoints) || 0;
-        if (!won && (bp > 0.5 || bp < -0.5)) {
+        const maxAbs = won ? maxWin : maxLoss;
+        if (Math.abs(bp) > maxAbs) {
           out[n] = { ...out[n], bonusPoints: 0 };
           changed = true;
         }
