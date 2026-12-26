@@ -459,7 +459,7 @@ const TAB_DEFS: Record<TournamentTabKey, { label: string; icon: React.ReactEleme
 export default function PublicTournamentPage(props: { disableCustomTheme?: boolean }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isHost } = useAuth();
   const [data, setData] = React.useState<PublicPayload | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [, startTabContentTransition] = React.useTransition();
@@ -606,7 +606,7 @@ export default function PublicTournamentPage(props: { disableCustomTheme?: boole
                 sx={{ rowGap: 1, columnGap: 2 }}
               >
                 <Stack direction="row" flexWrap="wrap" gap={0.75} alignItems="center" sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                    {isClubOwnerPublic && data.status === 'in_progress' && id && (
+                    {(isClubOwnerPublic || isHost) && data.status === 'in_progress' && id && (
                       <Button
                         type="button"
                         variant="outlined"

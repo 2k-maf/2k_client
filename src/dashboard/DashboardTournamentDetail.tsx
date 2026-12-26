@@ -352,6 +352,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
 
 
   const isClubOwner = isClub && tournament?.clubId === clubIdStr;
+  const canHostGames = isClubOwner || Boolean(tournament?.canHostGames);
   const allGamesSaved = tournament && tournament.gamesSaved >= tournament.numGames;
 
   /** Найближча гра без збереженого результату (те саме, що nextGameIndex з API, але з актуального списку games після refresh). */
@@ -391,7 +392,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                 ← До списку
               </Button>
               <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1.25} sx={{ mb: 1 }}>
-                {isClubOwner && tournament?.status === 'in_progress' && nextUnsavedGameIndex != null && (
+                {canHostGames && tournament?.status === 'in_progress' && nextUnsavedGameIndex != null && (
                   <Button
                     component={Link}
                     to={`/profile/tournament/${id}/game/${nextUnsavedGameIndex}`}
@@ -591,7 +592,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                 </Paper>
               )}
 
-              {!isParticipantViewer && tournament?.seatingByGame && (
+              {(!isParticipantViewer || canHostGames) && tournament?.seatingByGame && (
                 <Paper sx={{ p: 2, mb: 2 }} ref={seatingRef} className="mafia-seating-png-export">
                   <TournamentSeatingTiles
                     numGames={tournament.numGames}
@@ -611,12 +612,12 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                 </Paper>
               )}
 
-              {!isParticipantViewer ? (
+              {!isParticipantViewer || canHostGames ? (
                 <Typography variant="h6" sx={{ mt: 2, mb: 1 }}>
                   Ігри
                 </Typography>
               ) : null}
-              {!isParticipantViewer ? (
+              {!isParticipantViewer || canHostGames ? (
               <Stack spacing={1} sx={{ mb: 2 }}>
                 {Array.from({ length: tournament?.numGames || 0 }, (_, i) => i + 1).map((k) => {
                   const g = games.find((x) => Number(x.gameIndex) === k);
@@ -624,7 +625,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                   const hidden = g?.hidden;
                   const canPlay =
                     tournament?.status === 'in_progress' &&
-                    isClubOwner &&
+                    canHostGames &&
                     nextUnsavedGameIndex === k;
                   return (
                     <Stack key={k} direction="row" alignItems="center" spacing={1}>
@@ -643,7 +644,7 @@ export default function DashboardTournamentDetail(props: { disableCustomTheme?: 
                         </Button>
                       ) : (
                         <Typography variant="body2" color="text.secondary">
-                          {isClubOwner
+                          {canHostGames
                             ? 'Заблоковано (спочатку збережіть попередню гру)'
                             : 'Ще не зіграно'}
                         </Typography>

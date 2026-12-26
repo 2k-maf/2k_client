@@ -754,17 +754,18 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
             setClubUsers([]);
             return;
           }
+          const canHostTournament =
+            Boolean(tour.canHostGames) ||
+            (user?.authType === 'Клуб' && tour.clubId != null && String(user._id) === String(tour.clubId));
+          const clubQuery = tour.clubId ? `?clubId=${encodeURIComponent(String(tour.clubId))}` : '';
+
           if (existing && !existing.hidden) {
-            const canEditSaved =
-              user?.authType === 'Клуб' &&
-              tour.clubId != null &&
-              String(user._id) === String(tour.clubId) &&
-              tour.status === 'in_progress';
+            const canEditSaved = canHostTournament && tour.status === 'in_progress';
             if (canEditSaved) {
               setReadOnlyTournament(false);
               setEditingSavedTournamentGame(true);
               try {
-                const { data: cu } = await axios.get('/club/users');
+                const { data: cu } = await axios.get(`/club/users${clubQuery}`);
                 const members = mergeParticipantUsers<any>(cu.items || [], tour.participantUsers);
                 setClubUsers(() => members.map((item: any, i: number) => ({ ...item, id: i + 1 })));
               } catch {
@@ -780,13 +781,13 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
             return;
           }
 
-          if (user?.authType !== 'Клуб') {
-            notify.error('Проводити гру може лише клуб');
+          if (!canHostTournament) {
+            notify.error('Проводити гру може лише клуб або ведучий');
             navigate(`/profile/tournaments/${tournamentId}`);
             return;
           }
 
-          const { data: cu } = await axios.get('/club/users');
+          const { data: cu } = await axios.get(`/club/users${clubQuery}`);
           const members = mergeParticipantUsers<any>(cu.items || [], tour.participantUsers);
           const array = members.map((item: any, i: number) => ({ ...item, id: i + 1 }));
           setClubUsers(() => array);
@@ -1141,7 +1142,7 @@ export default function NewGame(props: { disableCustomTheme?: boolean }) {
                 {isEditingRatingGame ? 'Зберегти зміни' : 'Зберегти гру'}
               </Button>
             )}
-            {winState && user?.authType === 'Клуб' && isTournamentGame && !readOnlyTournament && (
+            {winState && isTournamentGame && !readOnlyTournament && (
               <Button onClick={submitGame} variant="contained" color="success" size="small">
                 {editingSavedTournamentGame ? 'Зберегти зміни' : 'Зберегти гру'}
               </Button>
