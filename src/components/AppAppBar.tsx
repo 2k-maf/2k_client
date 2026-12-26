@@ -189,17 +189,15 @@ export default function AppAppBar() {
    */
   const isActive = (route: string) => pathname === route || pathname.startsWith(`${route}/`);
   const navVariant = (route: string) => (isActive(route) ? 'outlined' : 'text');
-  const isGameRoute = isActive('/new-game') || isActive('/new-game-rating');
+  const isTournamentGameRoute = /^\/profile\/tournament\/[^/]+\/game\//.test(pathname);
+  const isGameRoute = isActive('/new-game') || isActive('/new-game-rating') || isTournamentGameRoute;
   // На сторінці гри шапка вміщує таймер і кнопку «30». На вузькому екрані для них
   // бракує місця, тож текстова назва поруч зі знаком ховається.
   const isNarrow = useMediaQuery('(max-width:599.95px)', { noSsr: true });
   const isCompactHeader = useMediaQuery(compactHeaderQuery, { noSsr: true });
   // Кнопка звуку є на кожній сторінці протоколу. На вузькій шапці вона займає місце теми.
   const soundInHeader = isCompactHeader && (
-    pathname === '/new-game'
-    || pathname.endsWith('new-game-rating')
-    || pathname.startsWith('/profile/rating-game/')
-    || /^\/profile\/tournament\/[^/]+\/game\//.test(pathname)
+    isGameRoute || pathname.startsWith('/profile/rating-game/')
   );
 
   const toggleDrawer = (newOpen: boolean) => () => {
